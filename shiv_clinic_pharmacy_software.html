@@ -702,7 +702,10 @@
           cache: 'no-store',
           headers: { apikey: key, Authorization: `Bearer ${key}`, Accept: 'application/json' }
         });
-        if (!res.ok) return { data: null, error: `HTTP ${res.status}` };
+        if (!res.ok) {
+          const errBody = await res.json().catch(() => ({}));
+          return { data: null, error: errBody?.message || `HTTP ${res.status}` };
+        }
         const rows = await res.json();
         return { data: Array.isArray(rows) && rows.length ? rows[0] : null, error: '' };
       } catch (e) {
@@ -725,7 +728,10 @@
           },
           body: JSON.stringify([{ id: CLOUD_ROW_ID, payload, updated_at: updatedAt }])
         });
-        if (!res.ok) return { error: `HTTP ${res.status}` };
+        if (!res.ok) {
+          const errBody = await res.json().catch(() => ({}));
+          return { error: errBody?.message || `HTTP ${res.status}` };
+        }
         return { error: '' };
       } catch (e) {
         return { error: e?.name === 'AbortError' ? 'Cloud sync timed out' : (e?.message || 'Network error') };
@@ -785,50 +791,67 @@
     }
 
     async function syncAllPortals(notify = false) {
-      const cfg = getSupabaseConfig();
-      const { data, error } = await supabaseRestGet(cfg);
-      if (!error && data?.payload && Array.isArray(data.payload.clinics) && data.payload.clinics.length) {
-        const remoteTs = new Date(data.payload.updatedAt || data.updated_at || 0).getTime();
-        const localTs = new Date(networkDb?.updatedAt || 0).getTime();
-        if (networkDb?.__isSeedDefault || !localTs || remoteTs >= localTs || notify) {
-          safeSet(NETWORK_DB_KEY, JSON.stringify(data.payload));
+      try {
+        const cfg = getSupabaseConfig();
+        const { data, error } = await supabaseRestGet(cfg);
+        if (!error && data?.payload && Array.isArray(data.payload.clinics) && data.payload.clinics.length) {
+          const remoteTs = new Date(data.payload.updatedAt || data.updated_at || 0).getTime();
+          const localTs = new Date(networkDb?.updatedAt || 0).getTime();
+          if (networkDb?.__isSeedDefault || !localTs || remoteTs >= localTs || notify) {
+            safeSet(NETWORK_DB_KEY, JSON.stringify(data.payload));
+            loadNetworkDb(activeClinic?.id);
+          }
+          sbConnected = true;
+          lastSupabaseError = '';
+          lastCloudSyncAt = data.updated_at || new Date().toISOString();
+          updateSyncBadges(true, 'Supabase Live');
+          if (currentUser) renderAll();
+          if (notify) showToast('Synced Pharmacy Software with Supabase!', 'success');
+        } else {
+          if (error) {
+            sbConnected = false;
+            lastSupabaseError = error;
+            updateSyncBadges(false, 'Local Sync');
+          }
           loadNetworkDb(activeClinic?.id);
+          if (currentUser) renderAll();
+          if (notify) showToast(error ? `Refreshed local cache (${error}).` : 'Refreshed local pharmacy data.', 'info');
         }
-        sbConnected = true;
-        lastSupabaseError = '';
-        lastCloudSyncAt = data.updated_at || new Date().toISOString();
-        updateSyncBadges(true, 'Supabase Live');
-        if (currentUser) renderAll();
-        if (notify) showToast('Synced Pharmacy Software with Supabase!', 'success');
-      } else {
-        if (error) {
-          sbConnected = false;
-          lastSupabaseError = error;
-          updateSyncBadges(false, 'Local Sync');
-        }
+        initialCloudPullDone = true;
+      } catch (err) {
+        sbConnected = false;
+        lastSupabaseError = err?.message || 'Sync fallback';
+        updateSyncBadges(false, 'Local Sync');
         loadNetworkDb(activeClinic?.id);
         if (currentUser) renderAll();
-        if (notify) showToast(error ? `Using local data (${error}).` : 'Refreshed local pharmacy data.', 'info');
+        if (notify) showToast('Refreshed local pharmacy data.', 'info');
       }
-      initialCloudPullDone = true;
-    }
-
-    async function restoreInventoryFromSupabase(notify = true) {
-      await syncAllPortals(notify);
     }
 
     function openSupabaseModal() {
       const cfg = getSupabaseConfig();
+      const links = networkDb?.portalLinks || {};
       openModal(`
         <form onsubmit="event.preventDefault(); saveSupabaseConfig();" class="space-y-4 text-xs">
           <div class="flex justify-between items-center border-b border-emerald-100 pb-2.5">
-            <div><h3 class="text-base font-extrabold text-emerald-950">Supabase Cloud Configuration</h3><p class="text-[11px] text-slate-500">Shared table <code class="font-mono font-bold">clinic_state</code> &bull; Row <code class="font-mono font-bold">${CLOUD_ROW_ID}</code></p></div>
+            <div>
+              <h3 class="text-base font-extrabold text-emerald-950">Supabase Cloud &amp; Portal Links</h3>
+              <p class="text-[11px] text-slate-500">Shared table <code class="font-mono font-bold">clinic_state</code> &bull; Row <code class="font-mono font-bold">${CLOUD_ROW_ID}</code></p>
+            </div>
             <button type="button" onclick="closeModal()">✕</button>
           </div>
-          <div><label class="block font-bold mb-1">Supabase URL</label><input id="sb-url" value="${escapeHtml(cfg.url)}" class="w-full px-3 py-2 rounded-xl border border-emerald-200" /></div>
-          <div><label class="block font-bold mb-1">Supabase Anon Key</label><input id="sb-key" value="${escapeHtml(cfg.key)}" class="w-full px-3 py-2 rounded-xl border border-emerald-200" /></div>
-          <div class="flex justify-end gap-2">
+          ${lastSupabaseError ? `<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-semibold">Notice: ${escapeHtml(lastSupabaseError)}</div>` : `<div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold">Supabase Live${lastCloudSyncAt ? ` &bull; Last Sync: ${formatDateTime(lastCloudSyncAt)}` : ''}.</div>`}
+          <div class="space-y-2.5">
+            <div><label class="block font-bold mb-1">Supabase URL</label><input id="sb-url" value="${escapeHtml(cfg.url)}" class="w-full px-3 py-2 rounded-xl border border-emerald-200" /></div>
+            <div><label class="block font-bold mb-1">Supabase Anon Key</label><input id="sb-key" value="${escapeHtml(cfg.key)}" class="w-full px-3 py-2 rounded-xl border border-emerald-200" /></div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-emerald-100">
+              <div><label class="block font-bold mb-1">Hosted Clinic URL (Optional)</label><input id="sb-cl-url" value="${escapeHtml(links.clinicUrl || '')}" placeholder="https://.../clinic_management_software.html" class="w-full px-3 py-2 rounded-xl border border-emerald-200" /></div>
+              <div><label class="block font-bold mb-1">Hosted Super Admin URL (Optional)</label><input id="sb-sa-url" value="${escapeHtml(links.superAdminUrl || '')}" placeholder="https://.../super_admin_portal.html" class="w-full px-3 py-2 rounded-xl border border-emerald-200" /></div>
+            </div>
+          </div>
+          <div class="flex flex-wrap justify-end gap-2 pt-2">
             <button type="button" onclick="pushPharmacyToSupabase(true)" class="px-4 py-2 rounded-xl bg-emerald-100 text-emerald-950 font-bold">Push Now</button>
+            <button type="button" onclick="restoreInventoryFromSupabase()" class="px-4 py-2 rounded-xl bg-teal-100 text-teal-950 font-bold">Restore from Cloud</button>
             <button type="submit" class="px-5 py-2 rounded-xl ph-gradient-btn font-extrabold">Save &amp; Sync</button>
           </div>
         </form>
@@ -836,16 +859,23 @@
     }
 
     async function saveSupabaseConfig() {
-      const url = document.getElementById('sb-url').value.trim();
-      const key = document.getElementById('sb-key').value.trim();
+      const url = document.getElementById('sb-url')?.value.trim() || '';
+      const key = document.getElementById('sb-key')?.value.trim() || '';
+      const clinicUrl = document.getElementById('sb-cl-url')?.value.trim() || '';
+      const superAdminUrl = document.getElementById('sb-sa-url')?.value.trim() || '';
       safeSet(SB_CONFIG_KEY, JSON.stringify({ url, key }));
+      if (networkDb) {
+        networkDb.portalLinks = { ...(networkDb.portalLinks || {}), clinicUrl, superAdminUrl };
+        persistState();
+      }
       closeModal();
       await syncAllPortals(true);
     }
 
-    // -------------------------------------------------------------------------
-    // 5. AUTHENTICATION & MAINTENANCE / MODULE POLICY ENFORCEMENT
-    // -------------------------------------------------------------------------
+    async function restoreInventoryFromSupabase() {
+      await syncAllPortals(true);
+    }
+
     function populateAuthClinicSelect() {
       const sel = document.getElementById('auth-clinic-select');
       if (sel && networkDb) {
@@ -1709,6 +1739,9 @@
             </div>
             <div class="flex flex-wrap gap-2">
               <button type="button" onclick="openMergeSkusModal()" class="px-3.5 py-2 rounded-xl bg-purple-100 hover:bg-purple-200 text-purple-950 font-extrabold">Merge SKUs</button>
+              <button type="button" onclick="openGeminiKeyModal()" class="px-3.5 py-2 rounded-xl ${String(state?.settings?.geminiApiKey || '').trim() ? 'bg-emerald-50 border border-emerald-300 text-emerald-900' : 'bg-amber-50 border border-amber-300 text-amber-900'} font-extrabold flex items-center gap-1.5" title="Configure Gemini AI API Key">
+                <i class="ph-bold ph-key"></i> ${String(state?.settings?.geminiApiKey || '').trim() ? 'Gemini Key Set ✓' : 'Set Gemini Key'}
+              </button>
               <button type="button" onclick="openAiBillScannerModal()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-700 to-teal-600 text-white font-extrabold shadow-sm flex items-center gap-1.5"><i class="ph-bold ph-sparkle"></i> Scan Bill with AI</button>
               <button type="button" onclick="openAddPurchaseModal()" class="px-3.5 py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-950 font-extrabold">+ Add Purchase</button>
               <button type="button" onclick="openSkuModal()" class="px-3.5 py-2 rounded-xl ph-gradient-btn font-extrabold">+ Add New SKU</button>
@@ -2112,71 +2145,157 @@
     function renderAiBillScannerModal() {
       if (!aiGrnDraft) return;
       const inv = state.inventory || [];
+      const sups = state.suppliers || [];
+      const computedSum = (aiGrnDraft.items || []).reduce((sum, it) => {
+        const line = Number(it.lineTotal || (Number(it.qty || 0) * Number(it.ptr || 0) * (1 - Number(it.discPct || 0) / 100) * (1 + Number(it.gstPct || 0) / 100)));
+        return sum + (Number.isFinite(line) ? line : 0);
+      }, 0);
+
       openModal(`
         <form onsubmit="event.preventDefault(); commitAiScannedBill();" class="space-y-4 text-xs">
           <div class="flex justify-between items-center border-b border-indigo-100 pb-2">
-            <div><h3 class="text-base font-extrabold text-indigo-950">Scan Wholesaler Purchase Bill with AI</h3><p class="text-[11px] text-slate-500">Upload an invoice photo or PDF — every line item, PTR, discount, GST &amp; SKU mapping is editable.</p></div>
+            <div>
+              <h3 class="text-base font-extrabold text-indigo-950">Scan Wholesaler Purchase Bill with AI</h3>
+              <p class="text-[11px] text-slate-500">Upload an invoice photo or PDF — every line item, PTR, discount (% &amp; ₹), GST &amp; SKU mapping is editable.</p>
+            </div>
             <button type="button" onclick="closeModal()">✕</button>
           </div>
 
+          <!-- Upload & Gemini Key Bar -->
           <div class="p-3 rounded-2xl bg-indigo-50 border border-indigo-200 flex flex-wrap justify-between items-center gap-2">
-            <span class="font-bold text-indigo-950">Upload Wholesaler GST Invoice (Image / PDF)</span>
-            <label class="px-4 py-2 rounded-xl bg-indigo-700 text-white font-extrabold cursor-pointer">
-              <i class="ph-bold ph-upload-simple"></i> Choose Bill &amp; Scan AI
-              <input type="file" accept="image/*,.pdf" onchange="handleAiInvoiceUpload(event)" class="hidden" />
-            </label>
+            <div>
+              <span class="font-bold text-indigo-950 block">Upload Wholesaler GST Invoice (Image / PDF)</span>
+              <span class="text-[10px] ${String(state?.settings?.geminiApiKey || '').trim() ? 'text-emerald-700 font-bold' : 'text-amber-800 font-semibold'}">
+                ${String(state?.settings?.geminiApiKey || '').trim() ? 'Custom Gemini API Key Active' : 'Using default runtime key (or click Gemini Key to add your own AIza... key)'}
+              </span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="openGeminiKeyModal(true)" class="px-3 py-2 rounded-xl bg-white hover:bg-indigo-100 border border-indigo-200 text-indigo-950 font-bold flex items-center gap-1">
+                <i class="ph-bold ph-key"></i> Gemini Key
+              </button>
+              <label class="px-4 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold cursor-pointer inline-flex items-center gap-1.5 shadow-sm">
+                <i class="ph-bold ph-upload-simple"></i> Choose Bill &amp; Scan AI
+                <input type="file" accept="image/*,.pdf" onchange="handleAiInvoiceUpload(event)" class="hidden" />
+              </label>
+            </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
-            <div><label class="block font-bold mb-1">Supplier Name *</label><input required value="${escapeHtml(aiGrnDraft.supplierName)}" oninput="aiGrnDraft.supplierName=this.value" class="w-full px-3 py-2 rounded-xl border border-emerald-200 font-bold" /></div>
-            <div><label class="block font-bold mb-1">Invoice No *</label><input required value="${escapeHtml(aiGrnDraft.invoiceNo)}" oninput="aiGrnDraft.invoiceNo=this.value" class="w-full px-3 py-2 rounded-xl border border-emerald-200" /></div>
-            <div><label class="block font-bold mb-1">Bill Total GST (₹)</label><input type="number" step="0.01" value="${aiGrnDraft.scannedGstTotal}" oninput="aiGrnDraft.scannedGstTotal=Number(this.value||0)" class="w-full px-3 py-2 rounded-xl border border-emerald-200" /></div>
-            <div><label class="block font-bold mb-1">Bill Grand Total (₹)</label><input type="number" step="0.01" value="${aiGrnDraft.scannedGrandTotal}" oninput="aiGrnDraft.scannedGrandTotal=Number(this.value||0)" class="w-full px-3 py-2 rounded-xl border border-emerald-200 font-extrabold" /></div>
+          <!-- Supplier, Invoice No & Bill Totals Header -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 p-3 rounded-2xl bg-emerald-50/50 border border-emerald-200">
+            <div>
+              <label class="block font-bold text-emerald-950 mb-1">Supplier / Wholesaler *</label>
+              <input list="ai-sup-list" required value="${escapeHtml(aiGrnDraft.supplierName || '')}" oninput="aiGrnDraft.supplierName=this.value" placeholder="e.g., Dhruvi Pharma Distributors" class="w-full px-3 py-2 rounded-xl border border-emerald-300 bg-white font-bold" />
+              <datalist id="ai-sup-list">${sups.map((s) => `<option value="${escapeHtml(s.name)}"></option>`).join('')}</datalist>
+            </div>
+            <div>
+              <label class="block font-bold text-emerald-950 mb-1">Invoice / Bill No *</label>
+              <input required value="${escapeHtml(aiGrnDraft.invoiceNo || '')}" oninput="aiGrnDraft.invoiceNo=this.value" class="w-full px-3 py-2 rounded-xl border border-emerald-300 bg-white font-bold" />
+            </div>
+            <div>
+              <label class="block font-bold text-emerald-950 mb-1">Scanned GST Total (₹)</label>
+              <input type="number" step="0.01" min="0" value="${Number(aiGrnDraft.scannedGstTotal || 0)}" oninput="aiGrnDraft.scannedGstTotal=Number(this.value||0)" class="w-full px-3 py-2 rounded-xl border border-emerald-200 bg-white" />
+            </div>
+            <div>
+              <label class="block font-bold text-emerald-950 mb-1">Bill Grand Total (₹)</label>
+              <input type="number" step="0.01" min="0" value="${Number(aiGrnDraft.scannedGrandTotal || computedSum.toFixed(2))}" oninput="aiGrnDraft.scannedGrandTotal=Number(this.value||0)" class="w-full px-3 py-2 rounded-xl border border-emerald-300 bg-white font-extrabold text-emerald-950" />
+            </div>
           </div>
 
+          <!-- Scanned Items Table -->
           <div class="space-y-2">
-            <div class="flex justify-between items-center">
-              <span class="font-extrabold">Extracted Bill Items (${aiGrnDraft.items.length})</span>
-              <button type="button" onclick="addBlankAiGrnRow()" class="px-3 py-1 rounded-xl bg-emerald-100 text-emerald-950 font-bold">+ Add Item Row</button>
+            <div class="flex flex-wrap justify-between items-center gap-2">
+              <span class="font-extrabold text-indigo-950 text-xs">
+                Extracted / Purchase Line Items (${(aiGrnDraft.items || []).length}) &bull; Calculated Sum: <span class="text-emerald-800">${formatINR(computedSum)}</span>
+              </span>
+              <button type="button" onclick="addBlankAiGrnRow()" class="px-3 py-1.5 rounded-xl bg-indigo-100 hover:bg-indigo-200 text-indigo-950 font-extrabold">+ Add Item Row</button>
             </div>
-            <div class="overflow-x-auto max-h-64">
-              <table class="w-full text-left text-[11px]">
-                <thead class="bg-slate-100"><tr><th class="p-2">Medicine Name</th><th class="p-2">Merge Into SKU</th><th class="p-2">Batch / Exp</th><th class="p-2">Qty</th><th class="p-2">PTR (₹)</th><th class="p-2">Disc %</th><th class="p-2">GST %</th><th class="p-2">Net Total</th><th class="p-2"></th></tr></thead>
-                <tbody class="divide-y divide-slate-100">
-                  ${aiGrnDraft.items.map((it, idx) => `
+
+            ${(aiGrnDraft.items || []).length ? `
+              <div class="overflow-x-auto border border-indigo-200 rounded-2xl">
+                <table class="w-full text-left text-[11px]">
+                  <thead class="bg-indigo-50 text-indigo-950">
                     <tr>
-                      <td class="p-1.5"><input value="${escapeHtml(it.name)}" oninput="aiGrnDraft.items[${idx}].name=this.value" class="w-36 px-2 py-1 rounded border border-slate-300 font-bold" /></td>
-                      <td class="p-1.5">
-                        <select onchange="aiGrnDraft.items[${idx}].mergeMedId=this.value" class="w-32 px-1.5 py-1 rounded border border-slate-300 bg-white">
-                          <option value="">+ New SKU</option>
-                          ${inv.map((m) => `<option value="${escapeHtml(m.id)}" ${it.mergeMedId === m.id ? 'selected' : ''}>Merge → ${escapeHtml(m.name)}</option>`).join('')}
-                        </select>
-                      </td>
-                      <td class="p-1.5 whitespace-nowrap"><input value="${escapeHtml(it.batch)}" oninput="aiGrnDraft.items[${idx}].batch=this.value" placeholder="Batch" class="w-16 px-1.5 py-1 rounded border border-slate-300 mr-1" /><input value="${escapeHtml(it.expiry)}" oninput="aiGrnDraft.items[${idx}].expiry=this.value" placeholder="2027-08" class="w-16 px-1.5 py-1 rounded border border-slate-300" /></td>
-                      <td class="p-1.5"><input type="number" min="1" value="${it.qty}" oninput="aiGrnDraft.items[${idx}].qty=Number(this.value||1)" class="w-14 px-1.5 py-1 rounded border border-slate-300" /></td>
-                      <td class="p-1.5"><input type="number" step="0.01" value="${it.ptr}" oninput="aiGrnDraft.items[${idx}].ptr=Number(this.value||0)" class="w-16 px-1.5 py-1 rounded border border-slate-300" /></td>
-                      <td class="p-1.5"><input type="number" step="0.1" value="${it.discPct}" oninput="aiGrnDraft.items[${idx}].discPct=Number(this.value||0)" class="w-14 px-1.5 py-1 rounded border border-slate-300" /></td>
-                      <td class="p-1.5"><input type="number" step="0.5" value="${it.gstPct}" oninput="aiGrnDraft.items[${idx}].gstPct=Number(this.value||12)" class="w-14 px-1.5 py-1 rounded border border-slate-300" /></td>
-                      <td class="p-1.5"><input type="number" step="0.01" value="${it.lineTotal}" oninput="aiGrnDraft.items[${idx}].lineTotal=Number(this.value||0)" class="w-20 px-1.5 py-1 rounded border border-emerald-300 font-bold" /></td>
-                      <td class="p-1.5"><button type="button" onclick="aiGrnDraft.items.splice(${idx},1); renderAiBillScannerModal();" class="text-red-600 font-bold">✕</button></td>
+                      <th class="p-2 min-w-[165px]">Medicine Name (On Bill)</th>
+                      <th class="p-2 min-w-[155px]">Merge Into Existing SKU</th>
+                      <th class="p-2 min-w-[85px]">Batch</th>
+                      <th class="p-2 min-w-[95px]">Expiry</th>
+                      <th class="p-2 w-14">Qty</th>
+                      <th class="p-2 w-14">Free</th>
+                      <th class="p-2 w-20">PTR (₹)</th>
+                      <th class="p-2 w-16">Disc %</th>
+                      <th class="p-2 w-20">Disc ₹</th>
+                      <th class="p-2 w-16">GST %</th>
+                      <th class="p-2 w-20">MRP (₹)</th>
+                      <th class="p-2 w-24">Line Total</th>
+                      <th class="p-2 text-center">✕</th>
                     </tr>
-                  `).join('')}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody class="divide-y divide-indigo-100 bg-white">
+                    ${aiGrnDraft.items.map((it, idx) => {
+                      const discRs = Number(it.discRs ?? ((Number(it.ptr || 0) * Number(it.discPct || 0)) / 100));
+                      return `
+                        <tr>
+                          <td class="p-1.5">
+                            <input value="${escapeHtml(it.name || '')}" oninput="aiGrnDraft.items[${idx}].name=this.value" placeholder="Medicine name" required class="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-bold" />
+                          </td>
+                          <td class="p-1.5">
+                            <select onchange="aiGrnDraft.items[${idx}].mergeMedId=this.value" class="w-full px-2 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50/40 font-semibold text-indigo-950">
+                              <option value="">+ Create New SKU</option>
+                              ${inv.map((m) => `<option value="${escapeHtml(m.id)}" ${it.mergeMedId === m.id ? 'selected' : ''}>Merge → ${escapeHtml(m.name)}</option>`).join('')}
+                            </select>
+                          </td>
+                          <td class="p-1.5"><input value="${escapeHtml(it.batch || '')}" oninput="aiGrnDraft.items[${idx}].batch=this.value" placeholder="Batch" class="w-full px-2 py-1.5 rounded-lg border border-slate-300" /></td>
+                          <td class="p-1.5"><input value="${escapeHtml(it.expiry || '')}" oninput="aiGrnDraft.items[${idx}].expiry=this.value" placeholder="YYYY-MM" class="w-full px-2 py-1.5 rounded-lg border border-slate-300" /></td>
+                          <td class="p-1.5"><input type="number" min="1" value="${it.qty ?? 1}" oninput="updateAiGrnRowCalc(${idx}, 'qty', this.value)" class="w-full px-1.5 py-1.5 rounded-lg border border-slate-300 font-bold text-center" /></td>
+                          <td class="p-1.5"><input type="number" min="0" value="${it.freeQty ?? 0}" oninput="aiGrnDraft.items[${idx}].freeQty=Number(this.value||0)" class="w-full px-1.5 py-1.5 rounded-lg border border-slate-300 text-center" /></td>
+                          <td class="p-1.5"><input type="number" step="0.01" min="0" value="${it.ptr ?? 0}" oninput="updateAiGrnRowCalc(${idx}, 'ptr', this.value)" class="w-full px-1.5 py-1.5 rounded-lg border border-slate-300 font-bold" /></td>
+                          <td class="p-1.5"><input type="number" step="0.1" min="0" value="${it.discPct ?? 0}" oninput="updateAiGrnRowCalc(${idx}, 'discPct', this.value)" class="w-full px-1.5 py-1.5 rounded-lg border border-slate-300" /></td>
+                          <td class="p-1.5"><input type="number" step="0.01" min="0" value="${discRs.toFixed(2)}" oninput="updateAiGrnRowCalc(${idx}, 'discRs', this.value)" class="w-full px-1.5 py-1.5 rounded-lg border border-slate-300" /></td>
+                          <td class="p-1.5"><input type="number" step="0.5" min="0" value="${it.gstPct ?? 12}" oninput="updateAiGrnRowCalc(${idx}, 'gstPct', this.value)" class="w-full px-1.5 py-1.5 rounded-lg border border-slate-300" /></td>
+                          <td class="p-1.5"><input type="number" step="0.01" min="0" value="${it.mrp ?? 0}" oninput="aiGrnDraft.items[${idx}].mrp=Number(this.value||0)" class="w-full px-1.5 py-1.5 rounded-lg border border-slate-300" /></td>
+                          <td class="p-1.5"><input type="number" step="0.01" min="0" value="${Number(it.lineTotal || 0).toFixed(2)}" oninput="aiGrnDraft.items[${idx}].lineTotal=Number(this.value||0)" class="w-full px-1.5 py-1.5 rounded-lg border border-emerald-300 bg-emerald-50/40 font-extrabold text-emerald-950" /></td>
+                          <td class="p-1.5 text-center"><button type="button" onclick="aiGrnDraft.items.splice(${idx},1); renderAiBillScannerModal();" class="px-2 py-1 rounded bg-red-50 text-red-700 font-bold">✕</button></td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            ` : `
+              <div class="p-6 rounded-2xl border-2 border-dashed border-indigo-200 bg-indigo-50/30 text-center space-y-2">
+                <p class="font-extrabold text-indigo-950">No bill uploaded yet</p>
+                <p class="text-slate-500">Click <b>Choose Bill &amp; Scan AI</b> above to extract items automatically, or click <b>+ Add Item Row</b> to enter items manually.</p>
+              </div>
+            `}
           </div>
 
-          <div class="flex justify-end gap-2 pt-2">
+          <div class="flex justify-end gap-2 pt-2 border-t border-emerald-100">
             <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-emerald-200 font-bold">Cancel</button>
-            <button type="submit" class="px-5 py-2 rounded-xl ph-gradient-btn font-extrabold">Upload to Purchase Register &amp; Stock</button>
+            <button type="submit" class="px-5 py-2.5 rounded-xl ph-gradient-btn font-extrabold shadow-sm">Upload to Purchase Register &amp; Stock</button>
           </div>
         </form>
-      `, 'max-w-5xl');
+      `, 'max-w-6xl');
+    }
+
+    function updateAiGrnRowCalc(idx, field, rawVal) {
+      if (!aiGrnDraft?.items?.[idx]) return;
+      const it = aiGrnDraft.items[idx];
+      const val = Math.max(0, Number(rawVal || 0));
+      it[field] = val;
+      const ptr = Number(it.ptr || 0);
+      if (field === 'discRs') {
+        it.discPct = ptr > 0 ? Number(((val / ptr) * 100).toFixed(2)) : 0;
+      } else if (field === 'discPct' || field === 'ptr') {
+        it.discRs = Number(((ptr * Number(it.discPct || 0)) / 100).toFixed(2));
+      }
+      const taxable = Number(it.qty || 1) * Math.max(0, ptr - Number(it.discRs || 0));
+      it.lineTotal = Number((taxable * (1 + Number(it.gstPct || 0) / 100)).toFixed(2));
+      renderAiBillScannerModal();
     }
 
     function addBlankAiGrnRow() {
       if (!aiGrnDraft) return;
-      aiGrnDraft.items.push({ name: '', mergeMedId: '', batch: '', expiry: '2027-08', qty: 10, freeQty: 0, ptr: 50, discPct: 0, gstPct: 12, mrp: 75, lineTotal: 560 });
+      aiGrnDraft.items.push({ name: '', mergeMedId: '', batch: '', expiry: '2027-08', qty: 10, freeQty: 0, ptr: 50, discPct: 0, discRs: 0, gstPct: 12, mrp: 75, lineTotal: 560 });
       renderAiBillScannerModal();
     }
 
@@ -2550,14 +2669,65 @@ Rules: Return numeric values (no currency symbols) for scannedGstTotal, scannedG
       renderAll();
     }
 
-    // -------------------------------------------------------------------------
-    // 11. CROSS-TAB SYNC & BOOTSTRAP
-    // -------------------------------------------------------------------------
+    function openGeminiKeyModal(returnToScanner = false) {
+      const curKey = String(state?.settings?.geminiApiKey || '').trim();
+      openModal(`
+        <form onsubmit="event.preventDefault(); saveGeminiKeyFromModal(${returnToScanner ? 'true' : 'false'});" class="space-y-4 text-xs">
+          <div class="flex justify-between items-center border-b border-emerald-100 pb-2.5">
+            <div>
+              <h3 class="text-base font-extrabold text-emerald-950 flex items-center gap-1.5">
+                <i class="ph-bold ph-sparkle text-indigo-600"></i> Gemini AI API Key Configuration
+              </h3>
+              <p class="text-[11px] text-slate-500">Used for AI Wholesaler Purchase Bill Scanning in Pharmacy Software.</p>
+            </div>
+            <button type="button" onclick="${returnToScanner ? 'renderAiBillScannerModal()' : 'closeModal()'}">✕</button>
+          </div>
+          <div class="space-y-1.5">
+            <label class="block font-bold text-slate-800">Gemini API Key (Google AI Studio)</label>
+            <div class="relative">
+              <input id="gem-modal-input" type="password" value="${escapeHtml(curKey)}" placeholder="AIzaSy..." class="w-full pl-3.5 pr-16 py-2.5 rounded-xl border border-emerald-200 font-mono focus:outline-none focus:ring-2 focus:ring-emerald-400" />
+              <button type="button" onclick="togglePassField('gem-modal-input', this)" class="absolute right-2.5 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg bg-emerald-50 text-emerald-900 font-bold text-[11px]">Show</button>
+            </div>
+            <p class="text-[11px] text-slate-500">Leave blank to use Canvas runtime key, or paste your own <code class="font-mono font-bold">AIza...</code> key for standalone / GitHub Pages hosting.</p>
+          </div>
+          <div class="flex flex-wrap justify-between items-center gap-2 pt-2">
+            ${curKey ? `<button type="button" onclick="document.getElementById('gem-modal-input').value=''; saveGeminiKeyFromModal(${returnToScanner ? 'true' : 'false'});" class="px-3.5 py-2 rounded-xl bg-red-50 text-red-700 font-bold">Clear Key</button>` : '<span></span>'}
+            <div class="flex gap-2">
+              <button type="button" onclick="${returnToScanner ? 'renderAiBillScannerModal()' : 'closeModal()'}" class="px-4 py-2 rounded-xl border border-emerald-200 font-bold">Cancel</button>
+              <button type="submit" class="px-5 py-2 rounded-xl ph-gradient-btn font-extrabold">Save Gemini Key</button>
+            </div>
+          </div>
+        </form>
+      `, 'max-w-md');
+    }
+
+    function saveGeminiKeyFromModal(returnToScanner = false) {
+      const val = String(document.getElementById('gem-modal-input')?.value || '').trim();
+      state.settings = { ...(state.settings || {}), geminiApiKey: val };
+      addAudit('Gemini API Key Updated', val ? 'Custom Gemini API key configured' : 'Custom Gemini API key cleared');
+      persistState();
+      showToast(val ? 'Gemini AI API Key saved & synced!' : 'Cleared custom Gemini AI key.', 'success');
+      if (returnToScanner && aiGrnDraft) {
+        renderAiBillScannerModal();
+      } else {
+        closeModal();
+        renderAll();
+      }
+    }
+
     function initCrossTabSync() {
       try {
         if (typeof BroadcastChannel !== 'undefined') {
           syncChannel = new BroadcastChannel('shiv_clinic_network_sync');
           syncChannel.onmessage = (ev) => {
+            if (ev?.data?.type === 'ERX_HANDOFF' && ev?.data?.visitId) {
+              loadNetworkDb(ev.data.clinicId || activeClinic?.id);
+              if (currentUser) {
+                activeTab = 'pos';
+                pullDoctorRxToPos(ev.data.visitId);
+              }
+              return;
+            }
             if (ev?.data?.source !== 'pharmacy_software') {
               loadNetworkDb(activeClinic?.id);
               if (currentUser && !isUserActivelyEditing()) renderAll();
@@ -2591,13 +2761,21 @@ Rules: Return numeric values (no currency symbols) for scannedGstTotal, scannedG
           if (match) completeLogin(match, true);
         }
 
+        const params = new URLSearchParams(window.location.search || '');
+        const rxId = params.get('rxId') || safeJson(safeGet(RX_HANDOFF_KEY), null)?.visitId || '';
+        if (rxId && currentUser) {
+          safeRemove(RX_HANDOFF_KEY);
+          activeTab = 'pos';
+          pullDoctorRxToPos(rxId);
+        }
+
         await syncAllPortals(false);
         if (sbPollTimer) clearInterval(sbPollTimer);
         sbPollTimer = setInterval(() => {
           if (!isUserActivelyEditing()) syncAllPortals(false);
         }, 25000);
       } catch (err) {
-        console.error('Pharmacy boot error:', err);
+        console.error('Pharmacy Software boot error:', err);
         showToast('Recovered Pharmacy workspace.', 'info');
       }
     }
@@ -2610,8 +2788,9 @@ Rules: Return numeric values (no currency symbols) for scannedGstTotal, scannedG
       printPharmacyBill, openEditPharmacyBillModal, saveEditedPharmacyBill, openReturnMedicineModal, processMedicineReturn,
       adjustSkuStock, openSkuModal, saveSkuItem, openAddPurchaseModal, onPurMedSelect, saveManualPurchase,
       openEditPurchaseModal, saveEditedPurchase, deletePurchaseEntry, openMergeSkusModal, executeMergeSkus,
-      openAiBillScannerModal, addBlankAiGrnRow, handleAiInvoiceUpload, commitAiScannedBill,
+      openAiBillScannerModal, updateAiGrnRowCalc, addBlankAiGrnRow, handleAiInvoiceUpload, commitAiScannedBill,
       openSupplierModal, saveSupplier, openSupplierLedgerModal, recordSupplierPayment, savePharmacySettings,
+      openGeminiKeyModal, saveGeminiKeyFromModal,
       closeModal, runConfirmCallback
     });
 
