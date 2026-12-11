@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shiv Clinic Suite — All-in-One Portal Launcher</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <!-- Phosphor Icons -->
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(135deg, #f5f3ff 0%, #f8fafc 48%, #ecfdf5 100%);
+      color: #1e1b4b;
+    }
+    .hub-card {
+      background: rgba(255, 255, 255, 0.95);
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 10px 30px -10px rgba(30, 27, 75, 0.1);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .hub-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 18px 36px -12px rgba(30, 27, 75, 0.16);
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased overflow-x-hidden flex flex-col">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200 px-4 sm:px-8 py-3.5">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-purple-700 via-indigo-700 to-emerald-600 text-white flex items-center justify-center shadow-md shrink-0">
+          <i class="ph-bold ph-hospital text-2xl"></i>
+        </div>
+        <div>
+          <h1 id="hub-clinic-name" class="text-base sm:text-lg font-black text-slate-900 tracking-tight">Shiv Clinic Suite</h1>
+          <p class="text-[11px] font-semibold text-slate-500">Unified 3-Portal Healthcare Launcher</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <select id="hub-clinic-select" onchange="onClinicSwitch(this.value)" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+          <option value="CLN-1001">Shiv Clinic (SHIV-MAIN)</option>
+        </select>
+        <span id="hub-sync-badge" class="px-3 py-1.5 rounded-xl text-[11px] font-bold border bg-amber-50 text-amber-800 border-amber-200 flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-amber-500"></span> Local Sync
+        </span>
+        <button type="button" onclick="syncHubFromSupabase(true)" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 transition">
+          <i id="hub-spin-icon" class="ph-bold ph-arrows-clockwise"></i> Sync
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-8 py-8 space-y-8">
+
+    <!-- Welcome Hero -->
+    <section class="text-center max-w-3xl mx-auto space-y-2">
+      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-900 text-[11px] font-extrabold uppercase tracking-wider">
+        <i class="ph-bold ph-folders"></i> Single-Folder 3-Portal Healthcare Suite
+      </div>
+      <h2 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">Launch Any Shiv Clinic Portal</h2>
+      <p class="text-xs sm:text-sm text-slate-600">
+        All three web applications share the same Supabase cloud database, branch selector, and live cross-tab sync when placed inside one folder or GitHub repository.
+      </p>
+    </section>
+
+    <!-- Quick Top Navigation Bar Linking All 3 Portals -->
+    <section class="hub-card rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="launchPortal('clinic_management_software.html')" class="px-3.5 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-950 text-xs font-extrabold flex items-center gap-1.5 transition">
+          <i class="ph-bold ph-stethoscope text-purple-700"></i> Clinic Management ↗
+        </button>
+        <button type="button" onclick="launchPortal('pharmacy_software.html')" class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-950 text-xs font-extrabold flex items-center gap-1.5 transition">
+          <i class="ph-bold ph-pill text-emerald-700"></i> Pharmacy Software ↗
+        </button>
+        <button type="button" onclick="launchPortal('super_admin_portal.html')" class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-950 text-xs font-extrabold flex items-center gap-1.5 transition">
+          <i class="ph-bold ph-crown text-amber-700"></i> Super Admin Portal ↗
+        </button>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="toggleGithubPanel()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold flex items-center gap-1.5 transition">
+          <i class="ph-bold ph-github-logo text-sm"></i> GitHub Pages Launch
+        </button>
+        <button type="button" onclick="toggleUrlSettings()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1.5 transition">
+          <i class="ph-bold ph-link"></i> Custom Portal URLs
+        </button>
+      </div>
+    </section>
+
+    <!-- Collapsible GitHub Repository & GitHub Pages Deployment Panel -->
+    <section id="github-deploy-panel" class="hub-card rounded-3xl p-6 space-y-5 border-2 border-slate-900/10">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center">
+            <i class="ph-bold ph-github-logo text-xl"></i>
+          </div>
+          <div>
+            <h3 class="text-sm font-black text-slate-900">Launch on GitHub Repository &amp; GitHub Pages</h3>
+            <p class="text-[11px] text-slate-500">Host all 4 HTML files on GitHub Pages with 1-click URL linking &amp; Git commands</p>
+          </div>
+        </div>
+        <button type="button" onclick="toggleGithubPanel()" class="text-xs font-bold text-slate-500 hover:text-slate-900">✕ Hide</button>
+      </div>
+
+      <!-- Step 1: Repository Base URL Builder -->
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end text-xs">
+        <div class="md:col-span-4">
+          <label class="block font-bold text-slate-800 mb-1">GitHub Username *</label>
+          <input id="gh-username" oninput="updateGithubPreview()" placeholder="e.g., drrutvikpatel" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
+        </div>
+        <div class="md:col-span-4">
+          <label class="block font-bold text-slate-800 mb-1">Repository Name *</label>
+          <input id="gh-repo" oninput="updateGithubPreview()" value="shiv-clinic-suite" placeholder="e.g., shiv-clinic-suite" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
+        </div>
+        <div class="md:col-span-4 flex flex-wrap gap-2">
+          <button type="button" onclick="applyGithubPagesLinks()" class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold shadow-sm transition">
+            Auto-Link GitHub Pages URLs
+          </button>
+          <a href="https://github.com/new" target="_blank" rel="noopener noreferrer" class="py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold inline-flex items-center gap-1">
+            New Repo ↗
+          </a>
+        </div>
+      </div>
+
+      <div id="gh-live-url-box" class="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div>
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 block">Live GitHub Pages URL Preview</span>
+          <code id="gh-pages-preview" class="font-mono font-bold text-indigo-900">https://&lt;username&gt;.github.io/shiv-clinic-suite/index.html</code>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="copyGithubPagesUrl()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 font-bold">Copy Live URL</button>
+          <button type="button" onclick="downloadNojekyll()" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-950 font-bold">Download .nojekyll</button>
+        </div>
+      </div>
+
+      <!-- Step 2: Ready-to-Run Git Push Commands -->
+      <div class="space-y-2 text-xs">
+        <div class="flex items-center justify-between">
+          <span class="font-extrabold text-slate-800">Terminal Commands to Push All 4 Files to GitHub:</span>
+          <button type="button" onclick="copyGitCommands()" class="px-3 py-1 rounded-lg bg-slate-900 text-white font-bold text-[11px]">Copy Git Commands</button>
+        </div>
+        <pre id="gh-git-commands" class="p-3.5 rounded-2xl bg-slate-950 text-emerald-300 font-mono text-[11px] overflow-x-auto leading-relaxed">git init
+git add index.html clinic_management_software.html pharmacy_software.html super_admin_portal.html .nojekyll
+git commit -m "Deploy Shiv Clinic 3-Portal Healthcare Suite"
+git branch -M main
+git remote add origin https://github.com/&lt;username&gt;/shiv-clinic-suite.git
+git push -u origin main</pre>
+        <p class="text-[11px] text-slate-500">
+          After pushing, open your repository on GitHub → <b>Settings → Pages → Build and deployment → Source: Deploy from a branch (main / root)</b>. Your live suite will go online within 60 seconds.
+        </p>
+      </div>
+    </section>
+
+    <!-- Collapsible Custom Hosted Portal URLs Panel -->
+    <section id="portal-url-panel" class="hidden hub-card rounded-3xl p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-black text-slate-900">Configure Hosted Portal URLs (Optional)</h3>
+        <button type="button" onclick="toggleUrlSettings()" class="text-xs font-bold text-slate-500 hover:text-slate-900">✕ Close</button>
+      </div>
+      <p class="text-xs text-slate-500">Leave blank to open local files in the same folder (<code class="font-mono">clinic_management_software.html</code>, <code class="font-mono">pharmacy_software.html</code>, <code class="font-mono">super_admin_portal.html</code>).</p>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+        <div>
+          <label class="block font-bold text-purple-950 mb-1">Clinic Management URL</label>
+          <input id="url-clinic" placeholder="clinic_management_software.html" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+        </div>
+        <div>
+          <label class="block font-bold text-emerald-950 mb-1">Pharmacy Software URL</label>
+          <input id="url-pharmacy" placeholder="pharmacy_software.html" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+        </div>
+        <div>
+          <label class="block font-bold text-amber-950 mb-1">Super Admin URL</label>
+          <input id="url-superadmin" placeholder="super_admin_portal.html" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+        </div>
+      </div>
+      <div class="flex justify-end">
+        <button type="button" onclick="saveCustomPortalUrls()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold">Save Portal Links</button>
+      </div>
+    </section>
+
+    <!-- 3 Portal Launcher Cards -->
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-5">
+
+      <!-- 1. Clinic Management Software -->
+      <div class="hub-card rounded-3xl p-5 flex flex-col justify-between space-y-5 border-t-4 border-t-purple-600">
+        <div class="space-y-4">
+          <div class="flex items-start justify-between gap-2">
+            <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-purple-700 to-violet-600 text-white flex items-center justify-center shadow-md shrink-0">
+              <i class="ph-bold ph-stethoscope text-2xl"></i>
+            </div>
+            <span class="px-2 py-1 rounded-full text-[9px] font-extrabold bg-purple-50 text-purple-800 border border-purple-200 truncate max-w-[155px]">
+              clinic_management_software.html
+            </span>
+          </div>
+          <div>
+            <h3 class="text-base font-black text-purple-950">Clinic Management</h3>
+            <p class="text-xs text-slate-600 mt-1">OPD Queue, Patients &amp; Whole History, EMR &amp; E-Rx, Lab/Radio AI Reports &amp; Financial Management.</p>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 text-center text-xs">
+            <div class="p-2 rounded-xl bg-purple-50/70 border border-purple-100">
+              <p class="text-[9px] font-bold text-purple-600 uppercase">Patients</p>
+              <p id="kpi-patients" class="text-sm font-black text-purple-950">0</p>
+            </div>
+            <div class="p-2 rounded-xl bg-purple-50/70 border border-purple-100">
+              <p class="text-[9px] font-bold text-purple-600 uppercase">EMR Rx</p>
+              <p id="kpi-visits" class="text-sm font-black text-purple-950">0</p>
+            </div>
+            <div class="p-2 rounded-xl bg-purple-50/70 border border-purple-100">
+              <p class="text-[9px] font-bold text-purple-600 uppercase">Lab/Rad</p>
+              <p id="kpi-labs" class="text-sm font-black text-purple-950">0</p>
+            </div>
+          </div>
+        </div>
+        <div class="space-y-2">
+          <button type="button" onclick="launchPortal('clinic_management_software.html')" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-purple-700 to-violet-600 hover:brightness-110 text-white text-xs font-extrabold shadow-md flex items-center justify-center gap-1.5 transition">
+            <i class="ph-bold ph-arrow-square-out text-sm"></i> Open Clinic Management
+          </button>
+          <button type="button" onclick="openEmbeddedPortal('clinic_management_software.html', 'Clinic Management Software')" class="w-full py-2 px-3 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-950 text-[11px] font-bold flex items-center justify-center gap-1.5 transition">
+            <i class="ph-bold ph-browsers"></i> Open Inside Launcher
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. Pharmacy Software -->
+      <div class="hub-card rounded-3xl p-5 flex flex-col justify-between space-y-5 border-t-4 border-t-emerald-600">
+        <div class="space-y-4">
+          <div class="flex items-start justify-between gap-2">
+            <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-700 to-teal-600 text-white flex items-center justify-center shadow-md shrink-0">
+              <i class="ph-bold ph-pill text-2xl"></i>
+            </div>
+            <span class="px-2 py-1 rounded-full text-[9px] font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-200 truncate max-w-[155px]">
+              pharmacy_software.html
+            </span>
+          </div>
+          <div>
+            <h3 class="text-base font-black text-emerald-950">Pharmacy Software</h3>
+            <p class="text-xs text-slate-600 mt-1">Full POS Billing, Doctor E-Rx Pull, Edit &amp; Return Bills, AI Bill Scanner &amp; Supplier Ledger.</p>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 text-center text-xs">
+            <div class="p-2 rounded-xl bg-emerald-50/70 border border-emerald-100">
+              <p class="text-[9px] font-bold text-emerald-700 uppercase">SKUs</p>
+              <p id="kpi-skus" class="text-sm font-black text-emerald-950">0</p>
+            </div>
+            <div class="p-2 rounded-xl bg-emerald-50/70 border border-emerald-100">
+              <p class="text-[9px] font-bold text-emerald-700 uppercase">GST Bills</p>
+              <p id="kpi-phbills" class="text-sm font-black text-emerald-950">0</p>
+            </div>
+            <div class="p-2 rounded-xl bg-emerald-50/70 border border-emerald-100">
+              <p class="text-[9px] font-bold text-emerald-700 uppercase">Low Stock</p>
+              <p id="kpi-lowstock" class="text-sm font-black text-amber-700">0</p>
+            </div>
+          </div>
+        </div>
+        <div class="space-y-2">
+          <button type="button" onclick="launchPortal('pharmacy_software.html')" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-700 to-teal-600 hover:brightness-110 text-white text-xs font-extrabold shadow-md flex items-center justify-center gap-1.5 transition">
+            <i class="ph-bold ph-arrow-square-out text-sm"></i> Open Pharmacy Software
+          </button>
+          <button type="button" onclick="openEmbeddedPortal('pharmacy_software.html', 'Pharmacy Software')" class="w-full py-2 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-950 text-[11px] font-bold flex items-center justify-center gap-1.5 transition">
+            <i class="ph-bold ph-browsers"></i> Open Inside Launcher
+          </button>
+        </div>
+      </div>
+
+      <!-- 3. Super Admin Master Portal -->
+      <div class="hub-card rounded-3xl p-5 flex flex-col justify-between space-y-5 border-t-4 border-t-teal-600">
+        <div class="space-y-4">
+          <div class="flex items-start justify-between gap-2">
+            <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-teal-700 to-cyan-600 text-white flex items-center justify-center shadow-md shrink-0">
+              <i class="ph-bold ph-storefront text-2xl"></i>
+            </div>
+            <span class="px-2 py-1 rounded-full text-[9px] font-extrabold bg-teal-50 text-teal-800 border border-teal-200 truncate max-w-[155px]">
+              pharmacy_suite.html
+            </span>
+          </div>
+          <div>
+            <h3 class="text-base font-black text-teal-950">Pharmacy Suite</h3>
+            <p class="text-xs text-slate-600 mt-1">Merged Purchase &amp; SKU Register View, PTR/Discount Tracking, Suppliers &amp; Schedule H/H1/NRx.</p>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 text-center text-xs">
+            <div class="p-2 rounded-xl bg-teal-50/70 border border-teal-100">
+              <p class="text-[9px] font-bold text-teal-700 uppercase">Purchases</p>
+              <p id="kpi-purchases" class="text-sm font-black text-teal-950">0</p>
+            </div>
+            <div class="p-2 rounded-xl bg-teal-50/70 border border-teal-100">
+              <p class="text-[9px] font-bold text-teal-700 uppercase">Suppliers</p>
+              <p id="kpi-suppliers" class="text-sm font-black text-teal-950">0</p>
+            </div>
+            <div class="p-2 rounded-xl bg-teal-50/70 border border-teal-100">
+              <p class="text-[9px] font-bold text-teal-700 uppercase">Active SKUs</p>
+              <p id="kpi-suiteskus" class="text-sm font-black text-teal-950">0</p>
+            </div>
+          </div>
+        </div>
+        <div class="space-y-2">
+          <button type="button" onclick="launchPortal('pharmacy_suite.html')" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-teal-700 to-cyan-600 hover:brightness-110 text-white text-xs font-extrabold shadow-md flex items-center justify-center gap-1.5 transition">
+            <i class="ph-bold ph-arrow-square-out text-sm"></i> Open Pharmacy Suite
+          </button>
+          <button type="button" onclick="openEmbeddedPortal('pharmacy_suite.html', 'Pharmacy Suite')" class="w-full py-2 px-3 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-950 text-[11px] font-bold flex items-center justify-center gap-1.5 transition">
+            <i class="ph-bold ph-browsers"></i> Open Inside Launcher
+          </button>
+        </div>
+      </div>
+
+      <!-- 4. Super Admin Master Portal -->
+      <div class="hub-card rounded-3xl p-5 flex flex-col justify-between space-y-5 border-t-4 border-t-amber-500">
+        <div class="space-y-4">
+          <div class="flex items-start justify-between gap-2">
+            <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-slate-900 via-indigo-900 to-amber-600 text-amber-300 flex items-center justify-center shadow-md shrink-0">
+              <i class="ph-bold ph-crown text-2xl"></i>
+            </div>
+            <span class="px-2 py-1 rounded-full text-[9px] font-extrabold bg-amber-50 text-amber-900 border border-amber-200 truncate max-w-[155px]">
+              super_admin_portal.html
+            </span>
+          </div>
+          <div>
+            <h3 class="text-base font-black text-slate-900">Super Admin Portal</h3>
+            <p class="text-xs text-slate-600 mt-1">Multi-Clinic Registry, Maintenance Mode, Module Locks, Network Staff, Logs &amp; Cloud Backups.</p>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 text-center text-xs">
+            <div class="p-2 rounded-xl bg-amber-50/70 border border-amber-100">
+              <p class="text-[9px] font-bold text-amber-800 uppercase">Clinics</p>
+              <p id="kpi-clinics" class="text-sm font-black text-slate-900">1</p>
+            </div>
+            <div class="p-2 rounded-xl bg-amber-50/70 border border-amber-100">
+              <p class="text-[9px] font-bold text-amber-800 uppercase">Staff</p>
+              <p id="kpi-staff" class="text-sm font-black text-slate-900">0</p>
+            </div>
+            <div class="p-2 rounded-xl bg-amber-50/70 border border-amber-100">
+              <p class="text-[9px] font-bold text-amber-800 uppercase">Logs</p>
+              <p id="kpi-logs" class="text-sm font-black text-slate-900">0</p>
+            </div>
+          </div>
+        </div>
+        <div class="space-y-2">
+          <button type="button" onclick="launchPortal('super_admin_portal.html')" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-slate-900 via-indigo-900 to-purple-900 hover:brightness-110 text-amber-300 text-xs font-extrabold shadow-md flex items-center justify-center gap-1.5 transition">
+            <i class="ph-bold ph-arrow-square-out text-sm"></i> Open Super Admin
+          </button>
+          <button type="button" onclick="openEmbeddedPortal('super_admin_portal.html', 'Super Admin Master Portal')" class="w-full py-2 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-950 text-[11px] font-bold flex items-center justify-center gap-1.5 transition">
+            <i class="ph-bold ph-browsers"></i> Open Inside Launcher
+          </button>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Embedded Live Portal Workspace Frame -->
+    <section id="embedded-workspace" class="hidden hub-card rounded-3xl overflow-hidden border-2 border-indigo-200">
+      <div class="bg-slate-900 text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2">
+          <span class="px-2.5 py-0.5 rounded-full bg-indigo-600 font-extrabold">Embedded View</span>
+          <span id="embedded-title" class="font-extrabold">Portal</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" onclick="openEmbeddedPortal('clinic_management_software.html', 'Clinic Management Software')" class="px-2.5 py-1 rounded-lg bg-purple-700 hover:bg-purple-600 font-bold">Clinic</button>
+          <button type="button" onclick="openEmbeddedPortal('pharmacy_software.html', 'Pharmacy Software')" class="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-600 font-bold">Pharmacy</button>
+          <button type="button" onclick="openEmbeddedPortal('super_admin_portal.html', 'Super Admin Master Portal')" class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 font-bold">Super Admin</button>
+          <button type="button" onclick="closeEmbeddedPortal()" class="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-500 font-bold ml-1">✕ Close Frame</button>
+        </div>
+      </div>
+      <iframe id="embedded-frame" src="about:blank" title="Shiv Clinic Portal Frame" class="w-full h-[78vh] bg-white border-0"></iframe>
+    </section>
+
+    <!-- Single-Folder Setup Helper -->
+    <section class="hub-card rounded-3xl p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 class="text-sm font-black text-slate-900 flex items-center gap-2">
+            <i class="ph-bold ph-folder-open text-indigo-700 text-lg"></i>
+            Single-Folder Local Server Helper (All 4 Files)
+          </h3>
+          <p class="text-xs text-slate-600 mt-0.5">
+            Place <code class="font-mono font-bold text-slate-800">index.html</code>, <code class="font-mono font-bold text-purple-800">clinic_management_software.html</code>, <code class="font-mono font-bold text-emerald-800">pharmacy_software.html</code>, and <code class="font-mono font-bold text-amber-800">super_admin_portal.html</code> in one folder.
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="downloadWindowsLauncher()" class="px-4 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-950 text-xs font-extrabold flex items-center gap-1.5 transition">
+            <i class="ph-bold ph-windows-logo"></i> Download Windows Start (.bat)
+          </button>
+          <button type="button" onclick="downloadMacLinuxLauncher()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-900 text-xs font-extrabold flex items-center gap-1.5 transition">
+            <i class="ph-bold ph-terminal-window"></i> Download Mac / Linux Start (.sh)
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="py-4 text-center text-[11px] font-semibold text-slate-500">
+    Shiv Clinic Suite &bull; Connected Clinic Management, Pharmacy Software &amp; Super Admin Master Control
+  </footer>
+
+  <script>
+    // -------------------------------------------------------------------------
+    // 1. SHARED STORAGE & SUPABASE CONFIG
+    // -------------------------------------------------------------------------
+    const NETWORK_DB_KEY = 'shiv_clinic_pro_state_v2';
+    const SB_CONFIG_KEY = 'shiv_clinic_supabase_cfg_v1';
+    const CLOUD_ROW_ID = 'shiv_clinic_main';
+    const DEFAULT_SUPABASE_URL = 'https://xgdsacextfztftxvdjsu.supabase.co';
+    const DEFAULT_SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhnZHNhY2V4dGZ6dGZ0eHZkanN1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUwNjg4MzUsImV4cCI6MjExMDY0NDgzNX0.H7ZPlLzhYNCtFOCmJoBuwjlUXYw4_3_5AYodFHpEymw';
+
+    let networkDb = null;
+    let activeClinicId = 'CLN-1001';
+
+    function safeGet(key) {
+      try { return window.localStorage.getItem(key); } catch { return null; }
+    }
+    function safeSet(key, val) {
+      try { window.localStorage.setItem(key, String(val)); } catch {}
+    }
+    function safeJson(raw, fb = null) {
+      if (!raw || typeof raw !== 'string') return fb;
+      try { return JSON.parse(raw); } catch { return fb; }
+    }
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function isEmbeddedPreview() {
+      try {
+        return window.location.protocol === 'blob:' || window.location.protocol === 'about:' || window.location.protocol === 'data:' || window.self !== window.top;
+      } catch {
+        return true;
+      }
+    }
+
+    function showToast(msg, type = 'info') {
+      const host = document.getElementById('toast-container');
+      if (!host) return;
+      const cls = {
+        success: 'bg-emerald-50 border-emerald-300 text-emerald-950',
+        error: 'bg-red-50 border-red-300 text-red-900',
+        info: 'bg-indigo-50 border-indigo-200 text-indigo-950'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-lg text-xs font-bold ${cls[type] || cls.info}`;
+      el.textContent = String(msg || '');
+      host.appendChild(el);
+      setTimeout(() => el.remove(), 3500);
+    }
+
+    function updateSyncBadge(connected, label) {
+      const el = document.getElementById('hub-sync-badge');
+      if (!el) return;
+      el.className = connected
+        ? 'px-3 py-1.5 rounded-xl text-[11px] font-bold border bg-emerald-50 text-emerald-800 border-emerald-200 flex items-center gap-1.5'
+        : 'px-3 py-1.5 rounded-xl text-[11px] font-bold border bg-amber-50 text-amber-800 border-amber-200 flex items-center gap-1.5';
+      el.innerHTML = `<span class="w-2 h-2 rounded-full ${connected ? 'bg-emerald-500' : 'bg-amber-500'}"></span> ${escapeHtml(label)}`;
+    }
+
+    function getSupabaseConfig() {
+      const saved = safeJson(safeGet(SB_CONFIG_KEY), null);
+      if (saved?.url && saved?.key) return saved;
+      return { url: DEFAULT_SUPABASE_URL, key: DEFAULT_SUPABASE_ANON_KEY };
+    }
+
+    // -------------------------------------------------------------------------
+    // 2. DATA LOADING & KPI RENDERING
+    // -------------------------------------------------------------------------
+    function loadLocalDb() {
+      const parsed = safeJson(safeGet(NETWORK_DB_KEY), null);
+      if (parsed && Array.isArray(parsed.clinics) && parsed.clinics.length) {
+        networkDb = parsed;
+      } else {
+        networkDb = {
+          activeClinicId: 'CLN-1001',
+          clinics: [{ id: 'CLN-1001', code: 'SHIV-MAIN', name: 'Shiv Clinic', data: {} }],
+          networkAuditLogs: []
+        };
+      }
+      if (!networkDb.clinics.some((c) => c.id === activeClinicId)) {
+        activeClinicId = networkDb.activeClinicId || networkDb.clinics[0].id;
+      }
+      renderHubStats();
+    }
+
+    function renderHubStats() {
+      if (!networkDb) return;
+      const clinics = Array.isArray(networkDb.clinics) ? networkDb.clinics : [];
+      const activeClinic = clinics.find((c) => c.id === activeClinicId) || clinics[0] || { name: 'Shiv Clinic', data: {} };
+      const d = activeClinic.data || {};
+
+      const sel = document.getElementById('hub-clinic-select');
+      if (sel) {
+        sel.innerHTML = clinics.map((c) => `
+          <option value="${escapeHtml(c.id)}" ${c.id === activeClinic.id ? 'selected' : ''}>
+            ${escapeHtml(c.name || 'Shiv Clinic')} (${escapeHtml(c.code || 'MAIN')})
+          </option>
+        `).join('');
+      }
+
+      const titleEl = document.getElementById('hub-clinic-name');
+      if (titleEl) titleEl.textContent = `${activeClinic.name || 'Shiv Clinic'} Suite`;
+
+      const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = String(val); };
+      const inv = Array.isArray(d.inventory) ? d.inventory : [];
+      const lowStock = inv.filter((m) => Number(m.stock || 0) <= Number(m.minStock ?? 15)).length;
+      const totalStaff = clinics.reduce((sum, c) => sum + (Array.isArray(c.data?.staffAccounts) ? c.data.staffAccounts.length : 0), 0);
+      const totalLogs = (Array.isArray(networkDb.networkAuditLogs) ? networkDb.networkAuditLogs.length : 0) +
+        clinics.reduce((sum, c) => sum + (Array.isArray(c.data?.auditLogs) ? c.data.auditLogs.length : 0), 0);
+
+      setTxt('kpi-patients', Array.isArray(d.patients) ? d.patients.length : 0);
+      setTxt('kpi-visits', Array.isArray(d.visits) ? d.visits.length : 0);
+      setTxt('kpi-labs', Array.isArray(d.labOrders) ? d.labOrders.length : 0);
+      setTxt('kpi-skus', inv.length);
+      setTxt('kpi-phbills', Array.isArray(d.pharmacySales) ? d.pharmacySales.length : 0);
+      setTxt('kpi-lowstock', lowStock);
+      setTxt('kpi-clinics', clinics.length);
+      setTxt('kpi-staff', totalStaff);
+      setTxt('kpi-logs', totalLogs);
+    }
+
+    function onClinicSwitch(clinicId) {
+      activeClinicId = clinicId;
+      if (networkDb) {
+        networkDb.activeClinicId = clinicId;
+        safeSet(NETWORK_DB_KEY, JSON.stringify(networkDb));
+      }
+      renderHubStats();
+      showToast('Switched active clinic branch.', 'info');
+    }
+
+    async function syncHubFromSupabase(notify = false) {
+      const icon = document.getElementById('hub-spin-icon');
+      if (icon) icon.classList.add('animate-spin');
+      try {
+        const cfg = getSupabaseConfig();
+        const baseUrl = String(cfg.url || '').replace(/\/+$/, '');
+        const key = String(cfg.key || '').trim();
+        if (!baseUrl || !key || typeof fetch !== 'function') {
+          updateSyncBadge(false, 'Local Sync');
+          return;
+        }
+        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timer = ctrl ? setTimeout(() => ctrl.abort(), 7000) : null;
+        try {
+          const res = await fetch(
+            `${baseUrl}/rest/v1/clinic_state?id=eq.${encodeURIComponent(CLOUD_ROW_ID)}&select=payload,updated_at`,
+            {
+              method: 'GET',
+              cache: 'no-store',
+              ...(ctrl ? { signal: ctrl.signal } : {}),
+              headers: { apikey: key, Authorization: `Bearer ${key}`, Accept: 'application/json' }
+            }
+          );
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const rows = await res.json();
+          if (Array.isArray(rows) && rows.length && rows[0]?.payload) {
+            networkDb = rows[0].payload;
+            safeSet(NETWORK_DB_KEY, JSON.stringify(networkDb));
+            renderHubStats();
+          }
+          updateSyncBadge(true, 'Supabase Live');
+          if (notify) showToast('Synced live counts from Supabase!', 'success');
+        } finally {
+          if (timer) clearTimeout(timer);
+        }
+      } catch {
+        updateSyncBadge(false, 'Local Sync');
+        if (notify) showToast('Using local cache (Supabase unreachable).', 'info');
+      } finally {
+        if (icon) icon.classList.remove('animate-spin');
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. PORTAL LAUNCHER, EMBEDDED VIEW & LOCAL SERVER SCRIPT DOWNLOADS
+    // -------------------------------------------------------------------------
+    function toggleGithubPanel() {
+      const panel = document.getElementById('github-deploy-panel');
+      if (!panel) return;
+      panel.classList.toggle('hidden');
+      if (!panel.classList.contains('hidden')) {
+        const gh = networkDb?.githubConfig || {};
+        if (gh.username) document.getElementById('gh-username').value = gh.username;
+        if (gh.repo) document.getElementById('gh-repo').value = gh.repo;
+        updateGithubPreview();
+      }
+    }
+
+    function updateGithubPreview() {
+      const user = (document.getElementById('gh-username')?.value || '').trim() || '<username>';
+      const repo = (document.getElementById('gh-repo')?.value || '').trim() || 'shiv-clinic-suite';
+      const base = `https://${user}.github.io/${repo}`;
+      const prev = document.getElementById('gh-pages-preview');
+      if (prev) prev.textContent = `${base}/index.html`;
+      const cmd = document.getElementById('gh-git-commands');
+      if (cmd) {
+        cmd.textContent = [
+          'git init',
+          'git add index.html clinic_management_software.html pharmacy_software.html super_admin_portal.html .nojekyll',
+          'git commit -m "Deploy Shiv Clinic 3-Portal Healthcare Suite"',
+          'git branch -M main',
+          `git remote add origin https://github.com/${user}/${repo}.git`,
+          'git push -u origin main'
+        ].join('\n');
+      }
+    }
+
+    function applyGithubPagesLinks() {
+      const user = (document.getElementById('gh-username')?.value || '').trim();
+      const repo = (document.getElementById('gh-repo')?.value || '').trim() || 'shiv-clinic-suite';
+      if (!user) {
+        showToast('Enter your GitHub username first.', 'error');
+        return;
+      }
+      if (!networkDb) loadLocalDb();
+      const base = `https://${user}.github.io/${repo}`;
+      networkDb.githubConfig = { username: user, repo };
+      networkDb.portalLinks = {
+        ...(networkDb.portalLinks || {}),
+        clinicUrl: `${base}/clinic_management_software.html`,
+        pharmacyUrl: `${base}/pharmacy_software.html`,
+        superAdminUrl: `${base}/super_admin_portal.html`
+      };
+      safeSet(NETWORK_DB_KEY, JSON.stringify(networkDb));
+      updateGithubPreview();
+      showToast(`Linked all 3 portals to ${base}/ !`, 'success');
+    }
+
+    function copyTextFallback(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch {}
+      ta.remove();
+    }
+
+    function copyGithubPagesUrl() {
+      const url = document.getElementById('gh-pages-preview')?.textContent || '';
+      copyTextFallback(url);
+      showToast('Copied GitHub Pages URL to clipboard!', 'success');
+    }
+
+    function copyGitCommands() {
+      const cmds = document.getElementById('gh-git-commands')?.textContent || '';
+      copyTextFallback(cmds);
+      showToast('Copied Git commands to clipboard!', 'success');
+    }
+
+    function downloadNojekyll() {
+      downloadFile('', '.nojekyll', 'text/plain;charset=utf-8');
+      showToast('Downloaded .nojekyll — place it in the root of your GitHub repository.', 'success');
+    }
+
+    function resolvePortalTarget(filename) {
+      const links = networkDb?.portalLinks || {};
+      const map = {
+        'clinic_management_software.html': links.clinicUrl,
+        'pharmacy_software.html': links.pharmacyUrl,
+        'super_admin_portal.html': links.superAdminUrl
+      };
+      const custom = String(map[filename] || '').trim();
+      const base = custom && /^https?:\/\//i.test(custom) ? custom : filename;
+      if (filename === 'super_admin_portal.html') return base;
+      const sep = base.includes('?') ? '&' : '?';
+      return `${base}${sep}clinicId=${encodeURIComponent(activeClinicId || '')}`;
+    }
+
+    function launchPortal(filename) {
+      if (isEmbeddedPreview()) {
+        showToast(`In Preview, switch directly to the "${filename}" tab above—or click "Open Inside Launcher" on the card.`, 'info');
+        return;
+      }
+      const target = resolvePortalTarget(filename);
+      const a = document.createElement('a');
+      a.href = target;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => a.remove(), 120);
+    }
+
+    function openEmbeddedPortal(filename, label) {
+      if (isEmbeddedPreview()) {
+        showToast(`In Preview, click the "${filename}" tab at the top of the editor to open it directly.`, 'info');
+        return;
+      }
+      const wrap = document.getElementById('embedded-workspace');
+      const frame = document.getElementById('embedded-frame');
+      const title = document.getElementById('embedded-title');
+      if (!wrap || !frame) return;
+      if (title) title.textContent = label || filename;
+      frame.src = resolvePortalTarget(filename);
+      wrap.classList.remove('hidden');
+      wrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function closeEmbeddedPortal() {
+      const wrap = document.getElementById('embedded-workspace');
+      const frame = document.getElementById('embedded-frame');
+      if (frame) frame.src = 'about:blank';
+      if (wrap) wrap.classList.add('hidden');
+    }
+
+    function toggleUrlSettings() {
+      const panel = document.getElementById('portal-url-panel');
+      if (!panel) return;
+      const hidden = panel.classList.contains('hidden');
+      if (hidden) {
+        const links = networkDb?.portalLinks || {};
+        const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
+        setVal('url-clinic', links.clinicUrl);
+        setVal('url-pharmacy', links.pharmacyUrl);
+        setVal('url-superadmin', links.superAdminUrl);
+        panel.classList.remove('hidden');
+      } else {
+        panel.classList.add('hidden');
+      }
+    }
+
+    function saveCustomPortalUrls() {
+      if (!networkDb) loadLocalDb();
+      networkDb.portalLinks = {
+        ...(networkDb.portalLinks || {}),
+        clinicUrl: document.getElementById('url-clinic')?.value.trim() || '',
+        pharmacyUrl: document.getElementById('url-pharmacy')?.value.trim() || '',
+        superAdminUrl: document.getElementById('url-superadmin')?.value.trim() || ''
+      };
+      safeSet(NETWORK_DB_KEY, JSON.stringify(networkDb));
+      toggleUrlSettings();
+      showToast('Saved custom portal URLs!', 'success');
+    }
+
+    function downloadFile(content, filename, mime = 'text/plain;charset=utf-8') {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 200);
+    }
+
+    function downloadWindowsLauncher() {
+      const bat = [
+        '@echo off',
+        'title Shiv Clinic Suite Local Server',
+        'echo Starting Shiv Clinic Suite on http://localhost:8080 ...',
+        'start http://localhost:8080/index.html',
+        'python -m http.server 8080',
+        'pause'
+      ].join('\r\n');
+      downloadFile(bat, 'Start_Shiv_Clinic_Suite.bat');
+      showToast('Downloaded Start_Shiv_Clinic_Suite.bat — place it inside your Shiv Clinic folder.', 'success');
+    }
+
+    function downloadMacLinuxLauncher() {
+      const sh = [
+        '#!/bin/bash',
+        'echo "Starting Shiv Clinic Suite on http://localhost:8080 ..."',
+        '(sleep 1 && (open http://localhost:8080/index.html || xdg-open http://localhost:8080/index.html)) &',
+        'python3 -m http.server 8080'
+      ].join('\n');
+      downloadFile(sh, 'start_shiv_clinic_suite.sh');
+      showToast('Downloaded start_shiv_clinic_suite.sh — run it inside your Shiv Clinic folder.', 'success');
+    }
+
+    // Bind handlers globally and bootstrap safely
+    Object.assign(window, {
+      onClinicSwitch,
+      syncHubFromSupabase,
+      launchPortal,
+      openEmbeddedPortal,
+      closeEmbeddedPortal,
+      toggleGithubPanel,
+      updateGithubPreview,
+      applyGithubPagesLinks,
+      copyGithubPagesUrl,
+      copyGitCommands,
+      downloadNojekyll,
+      toggleUrlSettings,
+      saveCustomPortalUrls,
+      downloadWindowsLauncher,
+      downloadMacLinuxLauncher
+    });
+
+    function bootLauncher() {
+      try {
+        loadLocalDb();
+        const gh = networkDb?.githubConfig || {};
+        if (gh.username && document.getElementById('gh-username')) document.getElementById('gh-username').value = gh.username;
+        if (gh.repo && document.getElementById('gh-repo')) document.getElementById('gh-repo').value = gh.repo;
+        updateGithubPreview();
+        syncHubFromSupabase(true);
+      } catch {
+        // Safely fallback to local state without breaking preview
+      }
+    }
+
+    if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', bootLauncher);
+    else bootLauncher();
+  </script>
+</body>
+</html>
