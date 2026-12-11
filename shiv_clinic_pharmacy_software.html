@@ -2191,28 +2191,94 @@
           reader.onerror = () => reject(new Error('Could not read file'));
           reader.readAsDataURL(file);
         });
+
         const key = String(state?.settings?.geminiApiKey || '').trim();
-        const res = await fetchWithTimeout(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{
-              parts: [
-                { text: 'Extract wholesaler pharmacy purchase invoice into strict JSON ONLY: {"supplierName":"","invoiceNo":"","scannedGstTotal":0,"scannedGrandTotal":0,"items":[{"name":"","batch":"","expiry":"YYYY-MM","qty":1,"freeQty":0,"ptr":0,"discPct":0,"gstPct":12,"mrp":0,"lineTotal":0}]}' },
-                { inline_data: { mime_type: file.type || 'image/jpeg', data: base64Data } }
-              ]
-            }]
-          })
-        }, 25000);
-        const data = await res.json();
-        const raw = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
-        const parsed = JSON.parse(raw.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim());
-        if (parsed.supplierName) aiGrnDraft.supplierName = parsed.supplierName;
-        if (parsed.invoiceNo) aiGrnDraft.invoiceNo = parsed.invoiceNo;
+        const models = ['gemini-3-flash-preview', 'gemini-2.5-flash'];
+        const promptText = `Extract all details from this pharmacy wholesaler GST purchase invoice into strict JSON ONLY:
+{
+  "supplierName": "Wholesaler / Distributor Name on bill",
+  "invoiceNo": "Invoice / Bill Number",
+  "scannedGstTotal": 0,
+  "scannedGrandTotal": 0,
+  "items": [
+    {
+      "name": "Medicine Brand Name with strength",
+      "batch": "Batch number",
+      "expiry": "YYYY-MM",
+      "qty": 1,
+      "freeQty": 0,
+      "ptr": 0,
+      "discPct": 0,
+      "gstPct": 12,
+      "mrp": 0,
+      "lineTotal": 0
+    }
+  ]
+}
+Rules: Return numeric values (no currency symbols) for scannedGstTotal, scannedGrandTotal, qty, freeQty, ptr, discPct, gstPct, mrp, and lineTotal. Format expiry as YYYY-MM (e.g. 2027-08).`;
+
+        let rawText = '';
+        let lastErr = '';
+
+        for (const model of models) {
+          for (let attempt = 0; attempt < 3; attempt++) {
+            try {
+              const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`;
+              const res = await fetchWithTimeout(apiUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  contents: [{
+                    role: 'user',
+                    parts: [
+                      { text: promptText },
+                      { inlineData: { mimeType: file.type || 'image/jpeg', data: base64Data } }
+                    ]
+                  }],
+                  generationConfig: {
+                    responseMimeType: 'application/json'
+                  }
+                })
+              }, 35000);
+
+              const data = await res.json().catch(() => ({}));
+              if (!res.ok) {
+                lastErr = data?.error?.message || `HTTP ${res.status}`;
+                if ((res.status === 429 || res.status === 503) && attempt < 2) {
+                  await new Promise((r) => setTimeout(r, Math.pow(2, attempt) * 1000));
+                  continue;
+                }
+                break;
+              }
+              rawText = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('\n').trim() || '';
+              if (rawText) break;
+            } catch (e) {
+              lastErr = e?.name === 'AbortError' ? 'AI request timed out' : (e?.message || 'Network error');
+              if (attempt < 2) {
+                await new Promise((r) => setTimeout(r, Math.pow(2, attempt) * 1000));
+                continue;
+              }
+            }
+          }
+          if (rawText) break;
+        }
+
+        if (!rawText) throw new Error(lastErr || 'Empty AI response');
+
+        const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+        const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
+        const parsed = JSON.parse(jsonMatch ? jsonMatch[0] : cleaned);
+
+        if (parsed.supplierName) aiGrnDraft.supplierName = String(parsed.supplierName).trim();
+        if (parsed.invoiceNo) aiGrnDraft.invoiceNo = String(parsed.invoiceNo).trim();
         aiGrnDraft.scannedGstTotal = Number(parsed.scannedGstTotal || 0);
         aiGrnDraft.scannedGrandTotal = Number(parsed.scannedGrandTotal || 0);
-        aiGrnDraft.items = (parsed.items || []).map((it) => {
-          const hit = (state.inventory || []).find((m) => m.name.toLowerCase().includes(String(it.name || '').toLowerCase()));
+        aiGrnDraft.items = (Array.isArray(parsed.items) ? parsed.items : []).map((it) => {
+          const hit = (state.inventory || []).find((m) => {
+            const mLow = m.name.toLowerCase();
+            const itLow = String(it.name || '').toLowerCase();
+            return itLow && (mLow.includes(itLow) || itLow.includes(mLow));
+          });
           return {
             name: String(it.name || '').trim(),
             mergeMedId: hit?.id || '',
@@ -2227,11 +2293,16 @@
             lineTotal: Number(it.lineTotal || 0)
           };
         });
-        showToast(`AI extracted ${aiGrnDraft.items.length} line item(s)!`, 'success');
+
+        if (!aiGrnDraft.items.length) addBlankAiGrnRow();
+        showToast(`AI extracted ${aiGrnDraft.items.length} line item(s)! Review and click Upload.`, 'success');
         renderAiBillScannerModal();
       } catch (err) {
-        showToast(`AI Scan notice: ${err?.message || 'Could not parse invoice'}. Add rows manually below.`, 'error');
+        showToast(`AI Scan notice: ${err?.message || 'Could not parse invoice'}. You can edit or add rows below.`, 'error');
         if (!aiGrnDraft.items.length) addBlankAiGrnRow();
+        renderAiBillScannerModal();
+      } finally {
+        if (event?.target) event.target.value = '';
       }
     }
 
