@@ -79,13 +79,13 @@
     <!-- Quick Top Navigation Bar Linking All 3 Portals -->
     <section class="hub-card rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2">
       <div class="flex flex-wrap items-center gap-2">
-        <button type="button" onclick="launchPortal('clinic_management_software.html')" class="px-3.5 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-950 text-xs font-extrabold flex items-center gap-1.5 transition">
+        <button type="button" onclick="launchPortal('shiv_clinic_management_software.html')" class="px-3.5 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-950 text-xs font-extrabold flex items-center gap-1.5 transition">
           <i class="ph-bold ph-stethoscope text-purple-700"></i> Clinic Management ↗
         </button>
-        <button type="button" onclick="launchPortal('pharmacy_software.html')" class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-950 text-xs font-extrabold flex items-center gap-1.5 transition">
+        <button type="button" onclick="launchPortal('shiv_clinic_pharmacy_software.html')" class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-950 text-xs font-extrabold flex items-center gap-1.5 transition">
           <i class="ph-bold ph-pill text-emerald-700"></i> Pharmacy Software ↗
         </button>
-        <button type="button" onclick="launchPortal('super_admin_portal.html')" class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-950 text-xs font-extrabold flex items-center gap-1.5 transition">
+        <button type="button" onclick="launchPortal('super_admin_master_portal.html')" class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-950 text-xs font-extrabold flex items-center gap-1.5 transition">
           <i class="ph-bold ph-crown text-amber-700"></i> Super Admin Portal ↗
         </button>
       </div>
@@ -152,7 +152,7 @@
           <button type="button" onclick="copyGitCommands()" class="px-3 py-1 rounded-lg bg-slate-900 text-white font-bold text-[11px]">Copy Git Commands</button>
         </div>
         <pre id="gh-git-commands" class="p-3.5 rounded-2xl bg-slate-950 text-emerald-300 font-mono text-[11px] overflow-x-auto leading-relaxed">git init
-git add index.html clinic_management_software.html pharmacy_software.html super_admin_portal.html .nojekyll
+git add index.html shiv_clinic_management_software.html shiv_clinic_pharmacy_software.html super_admin_master_portal.html .nojekyll
 git commit -m "Deploy Shiv Clinic 3-Portal Healthcare Suite"
 git branch -M main
 git remote add origin https://github.com/&lt;username&gt;/shiv-clinic-suite.git
@@ -169,19 +169,19 @@ git push -u origin main</pre>
         <h3 class="text-sm font-black text-slate-900">Configure Hosted Portal URLs (Optional)</h3>
         <button type="button" onclick="toggleUrlSettings()" class="text-xs font-bold text-slate-500 hover:text-slate-900">✕ Close</button>
       </div>
-      <p class="text-xs text-slate-500">Leave blank to open local files in the same folder (<code class="font-mono">clinic_management_software.html</code>, <code class="font-mono">pharmacy_software.html</code>, <code class="font-mono">super_admin_portal.html</code>).</p>
+      <p class="text-xs text-slate-500">Leave blank to open local files in the same folder (<code class="font-mono">shiv_clinic_management_software.html</code>, <code class="font-mono">shiv_clinic_pharmacy_software.html</code>, <code class="font-mono">super_admin_master_portal.html</code>).</p>
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
         <div>
           <label class="block font-bold text-purple-950 mb-1">Clinic Management URL</label>
-          <input id="url-clinic" placeholder="clinic_management_software.html" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+          <input id="url-clinic" placeholder="shiv_clinic_management_software.html" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
         </div>
         <div>
           <label class="block font-bold text-emerald-950 mb-1">Pharmacy Software URL</label>
-          <input id="url-pharmacy" placeholder="pharmacy_software.html" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+          <input id="url-pharmacy" placeholder="shiv_clinic_pharmacy_software.html" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
         </div>
         <div>
           <label class="block font-bold text-amber-950 mb-1">Super Admin URL</label>
-          <input id="url-superadmin" placeholder="super_admin_portal.html" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+          <input id="url-superadmin" placeholder="super_admin_master_portal.html" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
         </div>
       </div>
       <div class="flex justify-end">
@@ -200,7 +200,7 @@ git push -u origin main</pre>
               <i class="ph-bold ph-stethoscope text-2xl"></i>
             </div>
             <span class="px-2 py-1 rounded-full text-[9px] font-extrabold bg-purple-50 text-purple-800 border border-purple-200 truncate max-w-[155px]">
-              clinic_management_software.html
+              shiv_clinic_management_software.html
             </span>
           </div>
           <div>
@@ -223,10 +223,10 @@ git push -u origin main</pre>
           </div>
         </div>
         <div class="space-y-2">
-          <button type="button" onclick="launchPortal('clinic_management_software.html')" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-purple-700 to-violet-600 hover:brightness-110 text-white text-xs font-extrabold shadow-md flex items-center justify-center gap-1.5 transition">
+          <button type="button" onclick="launchPortal('shiv_clinic_management_software.html')" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-purple-700 to-violet-600 hover:brightness-110 text-white text-xs font-extrabold shadow-md flex items-center justify-center gap-1.5 transition">
             <i class="ph-bold ph-arrow-square-out text-sm"></i> Open Clinic Management
           </button>
-          <button type="button" onclick="openEmbeddedPortal('clinic_management_software.html', 'Clinic Management Software')" class="w-full py-2 px-3 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-950 text-[11px] font-bold flex items-center justify-center gap-1.5 transition">
+          <button type="button" onclick="openEmbeddedPortal('shiv_clinic_management_software.html', 'Clinic Management Software')" class="w-full py-2 px-3 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-950 text-[11px] font-bold flex items-center justify-center gap-1.5 transition">
             <i class="ph-bold ph-browsers"></i> Open Inside Launcher
           </button>
         </div>
@@ -240,7 +240,7 @@ git push -u origin main</pre>
               <i class="ph-bold ph-pill text-2xl"></i>
             </div>
             <span class="px-2 py-1 rounded-full text-[9px] font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-200 truncate max-w-[155px]">
-              pharmacy_software.html
+              shiv_clinic_pharmacy_software.html
             </span>
           </div>
           <div>
@@ -263,10 +263,10 @@ git push -u origin main</pre>
           </div>
         </div>
         <div class="space-y-2">
-          <button type="button" onclick="launchPortal('pharmacy_software.html')" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-700 to-teal-600 hover:brightness-110 text-white text-xs font-extrabold shadow-md flex items-center justify-center gap-1.5 transition">
+          <button type="button" onclick="launchPortal('shiv_clinic_pharmacy_software.html')" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-700 to-teal-600 hover:brightness-110 text-white text-xs font-extrabold shadow-md flex items-center justify-center gap-1.5 transition">
             <i class="ph-bold ph-arrow-square-out text-sm"></i> Open Pharmacy Software
           </button>
-          <button type="button" onclick="openEmbeddedPortal('pharmacy_software.html', 'Pharmacy Software')" class="w-full py-2 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-950 text-[11px] font-bold flex items-center justify-center gap-1.5 transition">
+          <button type="button" onclick="openEmbeddedPortal('shiv_clinic_pharmacy_software.html', 'Pharmacy Software')" class="w-full py-2 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-950 text-[11px] font-bold flex items-center justify-center gap-1.5 transition">
             <i class="ph-bold ph-browsers"></i> Open Inside Launcher
           </button>
         </div>
@@ -280,7 +280,7 @@ git push -u origin main</pre>
               <i class="ph-bold ph-storefront text-2xl"></i>
             </div>
             <span class="px-2 py-1 rounded-full text-[9px] font-extrabold bg-teal-50 text-teal-800 border border-teal-200 truncate max-w-[155px]">
-              pharmacy_suite.html
+              shiv_clinic_pharmacy_software.html
             </span>
           </div>
           <div>
@@ -303,10 +303,10 @@ git push -u origin main</pre>
           </div>
         </div>
         <div class="space-y-2">
-          <button type="button" onclick="launchPortal('pharmacy_suite.html')" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-teal-700 to-cyan-600 hover:brightness-110 text-white text-xs font-extrabold shadow-md flex items-center justify-center gap-1.5 transition">
+          <button type="button" onclick="launchPortal('shiv_clinic_pharmacy_software.html')" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-teal-700 to-cyan-600 hover:brightness-110 text-white text-xs font-extrabold shadow-md flex items-center justify-center gap-1.5 transition">
             <i class="ph-bold ph-arrow-square-out text-sm"></i> Open Pharmacy Suite
           </button>
-          <button type="button" onclick="openEmbeddedPortal('pharmacy_suite.html', 'Pharmacy Suite')" class="w-full py-2 px-3 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-950 text-[11px] font-bold flex items-center justify-center gap-1.5 transition">
+          <button type="button" onclick="openEmbeddedPortal('shiv_clinic_pharmacy_software.html', 'Pharmacy Suite')" class="w-full py-2 px-3 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-950 text-[11px] font-bold flex items-center justify-center gap-1.5 transition">
             <i class="ph-bold ph-browsers"></i> Open Inside Launcher
           </button>
         </div>
@@ -320,7 +320,7 @@ git push -u origin main</pre>
               <i class="ph-bold ph-crown text-2xl"></i>
             </div>
             <span class="px-2 py-1 rounded-full text-[9px] font-extrabold bg-amber-50 text-amber-900 border border-amber-200 truncate max-w-[155px]">
-              super_admin_portal.html
+              super_admin_master_portal.html
             </span>
           </div>
           <div>
@@ -343,10 +343,10 @@ git push -u origin main</pre>
           </div>
         </div>
         <div class="space-y-2">
-          <button type="button" onclick="launchPortal('super_admin_portal.html')" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-slate-900 via-indigo-900 to-purple-900 hover:brightness-110 text-amber-300 text-xs font-extrabold shadow-md flex items-center justify-center gap-1.5 transition">
+          <button type="button" onclick="launchPortal('super_admin_master_portal.html')" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-slate-900 via-indigo-900 to-purple-900 hover:brightness-110 text-amber-300 text-xs font-extrabold shadow-md flex items-center justify-center gap-1.5 transition">
             <i class="ph-bold ph-arrow-square-out text-sm"></i> Open Super Admin
           </button>
-          <button type="button" onclick="openEmbeddedPortal('super_admin_portal.html', 'Super Admin Master Portal')" class="w-full py-2 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-950 text-[11px] font-bold flex items-center justify-center gap-1.5 transition">
+          <button type="button" onclick="openEmbeddedPortal('super_admin_master_portal.html', 'Super Admin Master Portal')" class="w-full py-2 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-950 text-[11px] font-bold flex items-center justify-center gap-1.5 transition">
             <i class="ph-bold ph-browsers"></i> Open Inside Launcher
           </button>
         </div>
@@ -362,9 +362,9 @@ git push -u origin main</pre>
           <span id="embedded-title" class="font-extrabold">Portal</span>
         </div>
         <div class="flex flex-wrap items-center gap-1.5">
-          <button type="button" onclick="openEmbeddedPortal('clinic_management_software.html', 'Clinic Management Software')" class="px-2.5 py-1 rounded-lg bg-purple-700 hover:bg-purple-600 font-bold">Clinic</button>
-          <button type="button" onclick="openEmbeddedPortal('pharmacy_software.html', 'Pharmacy Software')" class="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-600 font-bold">Pharmacy</button>
-          <button type="button" onclick="openEmbeddedPortal('super_admin_portal.html', 'Super Admin Master Portal')" class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 font-bold">Super Admin</button>
+          <button type="button" onclick="openEmbeddedPortal('shiv_clinic_management_software.html', 'Clinic Management Software')" class="px-2.5 py-1 rounded-lg bg-purple-700 hover:bg-purple-600 font-bold">Clinic</button>
+          <button type="button" onclick="openEmbeddedPortal('shiv_clinic_pharmacy_software.html', 'Pharmacy Software')" class="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-600 font-bold">Pharmacy</button>
+          <button type="button" onclick="openEmbeddedPortal('super_admin_master_portal.html', 'Super Admin Master Portal')" class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 font-bold">Super Admin</button>
           <button type="button" onclick="closeEmbeddedPortal()" class="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-500 font-bold ml-1">✕ Close Frame</button>
         </div>
       </div>
@@ -380,7 +380,7 @@ git push -u origin main</pre>
             Single-Folder Local Server Helper (All 4 Files)
           </h3>
           <p class="text-xs text-slate-600 mt-0.5">
-            Place <code class="font-mono font-bold text-slate-800">index.html</code>, <code class="font-mono font-bold text-purple-800">clinic_management_software.html</code>, <code class="font-mono font-bold text-emerald-800">pharmacy_software.html</code>, and <code class="font-mono font-bold text-amber-800">super_admin_portal.html</code> in one folder.
+            Place <code class="font-mono font-bold text-slate-800">index.html</code>, <code class="font-mono font-bold text-purple-800">shiv_clinic_management_software.html</code>, <code class="font-mono font-bold text-emerald-800">shiv_clinic_pharmacy_software.html</code>, and <code class="font-mono font-bold text-amber-800">super_admin_master_portal.html</code> in one folder.
           </p>
         </div>
         <div class="flex flex-wrap gap-2">
@@ -599,7 +599,7 @@ git push -u origin main</pre>
       if (cmd) {
         cmd.textContent = [
           'git init',
-          'git add index.html clinic_management_software.html pharmacy_software.html super_admin_portal.html .nojekyll',
+          'git add index.html shiv_clinic_management_software.html shiv_clinic_pharmacy_software.html super_admin_master_portal.html .nojekyll',
           'git commit -m "Deploy Shiv Clinic 3-Portal Healthcare Suite"',
           'git branch -M main',
           `git remote add origin https://github.com/${user}/${repo}.git`,
@@ -620,9 +620,9 @@ git push -u origin main</pre>
       networkDb.githubConfig = { username: user, repo };
       networkDb.portalLinks = {
         ...(networkDb.portalLinks || {}),
-        clinicUrl: `${base}/clinic_management_software.html`,
-        pharmacyUrl: `${base}/pharmacy_software.html`,
-        superAdminUrl: `${base}/super_admin_portal.html`
+        clinicUrl: `${base}/shiv_clinic_management_software.html`,
+        pharmacyUrl: `${base}/shiv_clinic_pharmacy_software.html`,
+        superAdminUrl: `${base}/super_admin_master_portal.html`
       };
       safeSet(NETWORK_DB_KEY, JSON.stringify(networkDb));
       updateGithubPreview();
@@ -660,13 +660,13 @@ git push -u origin main</pre>
     function resolvePortalTarget(filename) {
       const links = networkDb?.portalLinks || {};
       const map = {
-        'clinic_management_software.html': links.clinicUrl,
-        'pharmacy_software.html': links.pharmacyUrl,
-        'super_admin_portal.html': links.superAdminUrl
+        'shiv_clinic_management_software.html': links.clinicUrl,
+        'shiv_clinic_pharmacy_software.html': links.pharmacyUrl,
+        'super_admin_master_portal.html': links.superAdminUrl
       };
       const custom = String(map[filename] || '').trim();
       const base = custom && /^https?:\/\//i.test(custom) ? custom : filename;
-      if (filename === 'super_admin_portal.html') return base;
+      if (filename === 'super_admin_master_portal.html') return base;
       const sep = base.includes('?') ? '&' : '?';
       return `${base}${sep}clinicId=${encodeURIComponent(activeClinicId || '')}`;
     }

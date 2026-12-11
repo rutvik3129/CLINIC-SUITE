@@ -201,8 +201,8 @@
     const SB_CONFIG_KEY = 'shiv_clinic_supabase_cfg_v1';
     const LEGACY_SB_CONFIG_KEY = 'shiv_clinic_supabase_config_v1';
     const CLOUD_ROW_ID = 'shiv_clinic_main';
-    const CLINIC_APP_FILE = 'clinic_management_software.html';
-    const PHARMACY_APP_FILE = 'pharmacy_software.html';
+    const CLINIC_APP_FILE = 'shiv_clinic_management_software.html';
+    const PHARMACY_APP_FILE = 'shiv_clinic_pharmacy_software.html';
 
     const DEFAULT_SUPABASE_URL = 'https://xgdsacextfztftxvdjsu.supabase.co';
     const DEFAULT_SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhnZHNhY2V4dGZ6dGZ0eHZkanN1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUwNjg4MzUsImV4cCI6MjExMDY0NDgzNX0.H7ZPlLzhYNCtFOCmJoBuwjlUXYw4_3_5AYodFHpEymw';
@@ -2048,8 +2048,8 @@
             <h3 class="text-sm font-extrabold text-slate-900">Hosted Portal URLs &amp; Supabase Config</h3>
             <div><label class="block font-bold mb-1">Supabase URL</label><input id="bk-sb-url" value="${escapeHtml(cfg.url)}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
             <div><label class="block font-bold mb-1">Supabase Anon Key</label><input id="bk-sb-key" value="${escapeHtml(cfg.key)}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
-            <div><label class="block font-bold mb-1">Clinic Software URL</label><input id="bk-cl-url" value="${escapeHtml(links.clinicUrl || '')}" placeholder="https://.../clinic_management_software.html" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
-            <div><label class="block font-bold mb-1">Pharmacy Software URL</label><input id="bk-ph-url" value="${escapeHtml(links.pharmacyUrl || '')}" placeholder="https://.../pharmacy_software.html" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+            <div><label class="block font-bold mb-1">Clinic Software URL</label><input id="bk-cl-url" value="${escapeHtml(links.clinicUrl || '')}" placeholder="https://.../shiv_clinic_management_software.html" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+            <div><label class="block font-bold mb-1">Pharmacy Software URL</label><input id="bk-ph-url" value="${escapeHtml(links.pharmacyUrl || '')}" placeholder="https://.../shiv_clinic_pharmacy_software.html" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
             <button type="submit" class="px-5 py-2 rounded-xl sa-gold-btn font-extrabold">Save Configuration</button>
           </form>
         </div>
