@@ -84,7 +84,7 @@
     <div id="modal-box" class="bg-white w-full max-w-3xl rounded-2xl shadow-2xl border border-purple-200 p-5 sm:p-6 my-auto max-h-[92vh] overflow-y-auto"></div>
   </div>
 
-  <!-- Dedicated Print Area for OPD Receipts & Prescriptions -->
+  <!-- Dedicated Print Area for OPD Receipts, Prescriptions & Reports -->
   <div id="opd-print-area"></div>
 
   <!-- ======================================================================= -->
@@ -119,12 +119,12 @@
       <form onsubmit="event.preventDefault(); handleEmailSignIn();" class="space-y-3 text-xs">
         <div>
           <label for="login-email" class="block font-bold text-purple-900 mb-1">Staff Email</label>
-          <input id="login-email" type="email" required value="rtop1999@gmail.com" class="w-full px-3.5 py-2.5 rounded-xl border border-purple-200" />
+          <input id="login-email" type="email" required autocomplete="off" placeholder="Enter your staff email" class="w-full px-3.5 py-2.5 rounded-xl border border-purple-200" />
         </div>
         <div>
           <label for="login-password" class="block font-bold text-purple-900 mb-1">Password</label>
           <div class="relative">
-            <input id="login-password" type="password" required value="password123" class="w-full pl-3.5 pr-16 py-2.5 rounded-xl border border-purple-200" />
+            <input id="login-password" type="password" required autocomplete="new-password" placeholder="Enter your password" class="w-full pl-3.5 pr-16 py-2.5 rounded-xl border border-purple-200" />
             <button type="button" onclick="togglePassField('login-password', this)" class="absolute right-2.5 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg bg-purple-50 text-purple-800 font-bold text-[11px]">Show</button>
           </div>
         </div>
@@ -141,16 +141,6 @@
         </svg>
         Continue with Google (Password Verified)
       </button>
-
-      <!-- Quick Role Access -->
-      <div class="pt-2 border-t border-purple-100 space-y-1.5">
-        <p class="text-[10px] font-extrabold uppercase tracking-wider text-purple-400 text-center">Quick Role Access</p>
-        <div class="grid grid-cols-3 gap-2 text-xs">
-          <button type="button" onclick="quickDemoLogin('Doctor')" class="py-2 rounded-xl bg-purple-100 hover:bg-purple-200 text-purple-950 font-bold">Doctor</button>
-          <button type="button" onclick="quickDemoLogin('Receptionist')" class="py-2 rounded-xl bg-fuchsia-100 hover:bg-fuchsia-200 text-fuchsia-950 font-bold">Reception</button>
-          <button type="button" onclick="quickDemoLogin('Lab Technician')" class="py-2 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-950 font-bold">Lab Tech</button>
-        </div>
-      </div>
 
       <!-- Linked Portals -->
       <div class="pt-2 border-t border-purple-100 flex flex-wrap items-center justify-between gap-2 text-[11px]">
@@ -257,7 +247,7 @@
   </div>
 
   <!-- ======================================================================= -->
-  <!-- 3. APPLICATION SCRIPT (OPD, EMR, LAB, BILLING + SUPABASE HTTPS REST)    -->
+  <!-- 3. APPLICATION SCRIPT (OPD, EMR, LAB, BILLING + PRINT REPORTS)          -->
   <!-- ======================================================================= -->
   <script>
     // -------------------------------------------------------------------------
@@ -269,8 +259,8 @@
     const SB_CONFIG_KEY = 'shiv_clinic_supabase_cfg_v1';
     const LEGACY_SB_CONFIG_KEY = 'shiv_clinic_supabase_config_v1';
     const CLOUD_ROW_ID = 'shiv_clinic_main';
-    const PHARMACY_APP_FILE = 'shiv_clinic_pharmacy_software.html';
-    const SUPER_ADMIN_FILE = 'super_admin_master_portal.html';
+    const PHARMACY_APP_FILE = 'pharmacy_software.html';
+    const SUPER_ADMIN_FILE = 'super_admin_portal.html';
     const RX_HANDOFF_KEY = 'shiv_clinic_pending_rx_handoff_v1';
 
     const DEFAULT_SUPABASE_URL = 'https://xgdsacextfztftxvdjsu.supabase.co';
@@ -279,6 +269,7 @@
     const USER_ROLES = ['Doctor', 'Admin', 'Receptionist', 'Pharmacist', 'Lab Technician'];
     const MODULE_LIST = [
       { id: 'dashboard', label: 'Dashboard', icon: 'ph-squares-four' },
+      { id: 'appointments', label: 'Appointments & WhatsApp', icon: 'ph-whatsapp-logo' },
       { id: 'patients', label: 'Patients & MRN', icon: 'ph-users' },
       { id: 'queue', label: 'Live OPD Queue', icon: 'ph-queue' },
       { id: 'emr', label: 'EMR & E-Rx', icon: 'ph-file-text' },
@@ -289,9 +280,9 @@
       { id: 'settings', label: 'Reports & Settings', icon: 'ph-gear' }
     ];
     const DEFAULT_ROLE_PERMS = {
-      Doctor:           ['dashboard', 'patients', 'queue', 'emr', 'lab', 'billing', 'finance', 'users', 'settings'],
-      Admin:            ['dashboard', 'patients', 'queue', 'emr', 'lab', 'billing', 'finance', 'users', 'settings'],
-      Receptionist:     ['dashboard', 'patients', 'queue', 'billing', 'lab'],
+      Doctor:           ['dashboard', 'appointments', 'patients', 'queue', 'emr', 'lab', 'billing', 'finance', 'users', 'settings'],
+      Admin:            ['dashboard', 'appointments', 'patients', 'queue', 'emr', 'lab', 'billing', 'finance', 'users', 'settings'],
+      Receptionist:     ['dashboard', 'appointments', 'patients', 'queue', 'billing', 'lab'],
       Pharmacist:       ['dashboard', 'patients', 'finance'],
       'Lab Technician': ['dashboard', 'patients', 'lab']
     };
@@ -361,6 +352,9 @@
 
     // UI Filters & Drafts
     let patientSearch = '';
+    let appointmentSearch = '';
+    let appointmentStatusFilter = 'All';
+    let appointmentDateFilter = '';
     let labTab = 'orders';
     let labOrderSearch = '';
     let labSourceFilter = 'All';
@@ -542,7 +536,19 @@
     // 3. NETWORK DB, SANITIZATION, SILENT LOGGING & PORTAL HANDOFFS
     // -------------------------------------------------------------------------
     function defaultLocks() {
-      return { patients: true, queue: true, emr: true, pharmacy: true, lab: true, billing: true, audit: true };
+      return {
+        appointments: true,
+        patients: true,
+        queue: true,
+        emr: true,
+        pharmacy: true,
+        lab: true,
+        billing: true,
+        finance: true,
+        users: true,
+        settings: true,
+        audit: true
+      };
     }
 
     function createDefaultClinicData(name = 'Shiv Clinic', code = 'SHIV-MAIN', headDoctor = 'Dr. Rutvik Patel') {
@@ -555,6 +561,11 @@
           regNo: 'G-54821',
           consultFee: 300,
           phone: '+91 98250 12345',
+          whatsappNumber: '919825012345',
+          onlineBookingEnabled: true,
+          onlineSlotMinutes: 15,
+          opdStartTime: '09:30',
+          opdEndTime: '20:30',
           address: 'Saraspur, Ahmedabad, Gujarat',
           pharmacyName: `${name} Pharmacy`,
           pharmacyDlNo: 'GJ-AHD-20/21-90412',
@@ -573,6 +584,25 @@
         ],
         queue: [
           { id: 'Q-101', token: 1, patientId: 'PT-1001', patientName: 'Rameshbhai Patel', mrn: `${code}-1001`, phone: '9825011122', ageGender: '54Y / Male', type: 'Follow-up', status: 'Waiting', time: '10:15 AM' }
+        ],
+        appointments: [
+          {
+            id: 'APT-1001',
+            bookingNo: 'BK-1001',
+            source: 'Online',
+            patientId: 'PT-1002',
+            patientName: 'Kavita Ben Joshi',
+            phone: '9825033344',
+            age: 38,
+            gender: 'Female',
+            date: now.slice(0, 10),
+            slot: '11:30 AM',
+            visitType: 'Follow-up',
+            reason: 'Routine BP & Thyroid Review',
+            status: 'Confirmed',
+            whatsappSent: true,
+            createdAt: now
+          }
         ],
         visits: [],
         labTests: [
@@ -620,6 +650,7 @@
       d.staffAccounts = Array.isArray(d.staffAccounts) && d.staffAccounts.length ? d.staffAccounts : def.staffAccounts;
       d.patients = Array.isArray(d.patients) ? d.patients : def.patients;
       d.queue = Array.isArray(d.queue) ? d.queue : [];
+      d.appointments = Array.isArray(d.appointments) ? d.appointments : [];
       d.visits = Array.isArray(d.visits) ? d.visits : [];
       d.labTests = Array.isArray(d.labTests) && d.labTests.length ? d.labTests : def.labTests;
       d.labOrders = Array.isArray(d.labOrders) ? d.labOrders : [];
@@ -650,7 +681,6 @@
       return state;
     }
 
-    // Silent background activity logger -> feeds Super Admin Portal (no Audit tab in Clinic UI)
     function recordClinicLog(action, details, category = 'Clinic') {
       if (!state || !clinicDirectory) return;
       const entry = {
@@ -739,7 +769,10 @@
           cache: 'no-store',
           headers: { apikey: key, Authorization: `Bearer ${key}`, Accept: 'application/json' }
         });
-        if (!res.ok) return { data: null, error: `HTTP ${res.status}` };
+        if (!res.ok) {
+          const errBody = await res.json().catch(() => ({}));
+          return { data: null, error: errBody?.message || `HTTP ${res.status}` };
+        }
         const rows = await res.json();
         return { data: Array.isArray(rows) && rows.length ? rows[0] : null, error: '' };
       } catch (e) {
@@ -762,7 +795,10 @@
           },
           body: JSON.stringify([{ id: CLOUD_ROW_ID, payload, updated_at: updatedAt }])
         });
-        if (!res.ok) return { error: `HTTP ${res.status}` };
+        if (!res.ok) {
+          const errBody = await res.json().catch(() => ({}));
+          return { error: errBody?.message || `HTTP ${res.status}` };
+        }
         return { error: '' };
       } catch (e) {
         return { error: e?.name === 'AbortError' ? 'Cloud sync timed out' : (e?.message || 'Network error') };
@@ -841,9 +877,16 @@
           }
           loadNetworkDb(activeClinic?.id);
           if (currentUser) renderAll();
-          if (notify) showToast(error ? `Using local cache (${error}).` : 'Refreshed local clinic data.', 'info');
+          if (notify) showToast(error ? `Refreshed local cache (${error}).` : 'Refreshed local clinic data.', 'info');
         }
         initialCloudPullDone = true;
+      } catch (err) {
+        sbConnected = false;
+        lastSupabaseError = err?.message || 'Refresh fallback';
+        updateSyncBadges(false, 'Local Sync');
+        loadNetworkDb(activeClinic?.id);
+        if (currentUser) renderAll();
+        if (notify) showToast('Refreshed local clinic data.', 'info');
       } finally {
         if (icon) icon.classList.remove('animate-spin');
       }
@@ -866,8 +909,8 @@
             <div><label class="block font-bold mb-1">Supabase URL</label><input id="sb-url" value="${escapeHtml(cfg.url)}" class="w-full px-3 py-2 rounded-xl border border-purple-200" /></div>
             <div><label class="block font-bold mb-1">Supabase Anon Key</label><input id="sb-key" value="${escapeHtml(cfg.key)}" class="w-full px-3 py-2 rounded-xl border border-purple-200" /></div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-purple-100">
-              <div><label class="block font-bold mb-1">Hosted Pharmacy URL (Optional)</label><input id="sb-ph-url" value="${escapeHtml(links.pharmacyUrl || '')}" placeholder="https://.../shiv_clinic_pharmacy_software.html" class="w-full px-3 py-2 rounded-xl border border-purple-200" /></div>
-              <div><label class="block font-bold mb-1">Hosted Super Admin URL (Optional)</label><input id="sb-sa-url" value="${escapeHtml(links.superAdminUrl || '')}" placeholder="https://.../super_admin_master_portal.html" class="w-full px-3 py-2 rounded-xl border border-purple-200" /></div>
+              <div><label class="block font-bold mb-1">Hosted Pharmacy URL (Optional)</label><input id="sb-ph-url" value="${escapeHtml(links.pharmacyUrl || '')}" placeholder="https://.../pharmacy_software.html" class="w-full px-3 py-2 rounded-xl border border-purple-200" /></div>
+              <div><label class="block font-bold mb-1">Hosted Super Admin URL (Optional)</label><input id="sb-sa-url" value="${escapeHtml(links.superAdminUrl || '')}" placeholder="https://.../super_admin_portal.html" class="w-full px-3 py-2 rounded-xl border border-purple-200" /></div>
             </div>
           </div>
           <div class="flex flex-wrap justify-end gap-2 pt-2">
@@ -975,14 +1018,6 @@
       completeLogin(user);
     }
 
-    function quickDemoLogin(role) {
-      if (!clinicDirectory) loadNetworkDb();
-      if (clinicDirectory.superAdminConfig?.maintenanceMode) { showToast('Maintenance Mode is active.', 'error'); return; }
-      const user = (state.staffAccounts || []).find((u) => u.role === role && u.status !== 'Suspended') || (state.staffAccounts || [])[0];
-      if (!user) { showToast('No active staff found.', 'error'); return; }
-      completeLogin(user);
-    }
-
     function completeLogin(user, silent = false) {
       currentUser = user;
       currentRole = user.role === 'Super Admin' ? 'Doctor' : (user.role || 'Doctor');
@@ -1022,15 +1057,24 @@
     }
 
     function getAllowedModules() {
-      const locks = { ...defaultLocks(), ...(clinicDirectory?.superAdminConfig?.moduleLocks || {}), ...(activeClinic?.moduleLocks || {}) };
+      const globalLocks = clinicDirectory?.superAdminConfig?.moduleLocks || {};
+      const branchLocks = activeClinic?.moduleLocks || {};
+      const isModuleSold = (modId) => {
+        if (globalLocks[modId] === false) return false;
+        if (branchLocks[modId] === false) return false;
+        return true;
+      };
       const rolePerms = Array.isArray(currentUser?.permissions) && currentUser.permissions.length
         ? currentUser.permissions
         : (DEFAULT_ROLE_PERMS[currentRole] || DEFAULT_ROLE_PERMS.Doctor);
-      const effectivePerms = (rolePerms.includes('billing') && !rolePerms.includes('finance'))
+      let effectivePerms = (rolePerms.includes('billing') && !rolePerms.includes('finance') && isModuleSold('finance'))
         ? [...rolePerms, 'finance']
-        : rolePerms;
+        : [...rolePerms];
+      if ((effectivePerms.includes('queue') || effectivePerms.includes('patients')) && !effectivePerms.includes('appointments') && isModuleSold('appointments')) {
+        effectivePerms.push('appointments');
+      }
       return MODULE_LIST.filter((m) => {
-        if (locks[m.id] === false) return false;
+        if (!isModuleSold(m.id)) return false;
         return effectivePerms.includes(m.id);
       });
     }
@@ -1069,6 +1113,7 @@
       if (!host) return;
       try {
         if (activePage === 'dashboard') host.innerHTML = renderDashboard();
+        else if (activePage === 'appointments') host.innerHTML = renderAppointments();
         else if (activePage === 'patients') host.innerHTML = renderPatients();
         else if (activePage === 'queue') host.innerHTML = renderQueue();
         else if (activePage === 'emr') host.innerHTML = renderEmr();
@@ -1090,11 +1135,16 @@
       const todayBills = (state.bills || []).filter((b) => String(b.createdAt || '').startsWith(today));
       const todayRev = todayBills.reduce((s, b) => s + Number(b.total || 0), 0);
       const pendingLabs = (state.labOrders || []).filter((o) => o.status !== 'Reported').length;
+      const todayAppts = (state.appointments || []).filter((a) => a.date === today && a.status !== 'Cancelled');
       const upcomingFollowUps = (state.visits || []).filter((v) => v.followUpDate && v.followUpDate >= today).slice(0, 5);
 
       return `
         <div class="space-y-5 text-xs">
-          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+            <div onclick="setActivePage('appointments')" class="soft-card p-4 rounded-2xl cursor-pointer hover:border-emerald-400 transition border-l-4 border-l-emerald-600">
+              <p class="text-[10px] font-bold uppercase text-emerald-700 flex items-center gap-1"><i class="ph-bold ph-whatsapp-logo"></i> Today's Appointments</p>
+              <p class="text-2xl font-black text-emerald-950 mt-1">${todayAppts.length}</p>
+            </div>
             <div onclick="setActivePage('patients')" class="soft-card p-4 rounded-2xl cursor-pointer hover:border-purple-400 transition">
               <p class="text-[10px] font-bold uppercase text-purple-500">Registered Patients</p>
               <p class="text-2xl font-black text-purple-950 mt-1">${(state.patients || []).length}</p>
@@ -1129,6 +1179,7 @@
                       <span class="text-[10px] text-slate-500 ml-1">${escapeHtml(q.mrn)} &bull; ${escapeHtml(q.type)}</span>
                     </div>
                     <div class="flex gap-1.5">
+                      <button type="button" onclick="sendWhatsAppQueueAlert('${escapeJsArg(q.id)}')" title="Send WhatsApp Token Alert" class="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-bold"><i class="ph-bold ph-whatsapp-logo"></i></button>
                       <button type="button" onclick="startConsultationFromQueue('${escapeJsArg(q.id)}')" class="px-2.5 py-1 rounded-lg purple-gradient-btn font-bold">Consult</button>
                       <button type="button" onclick="completeQueueItem('${escapeJsArg(q.id)}')" class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-900 font-bold">Done</button>
                     </div>
@@ -1150,7 +1201,10 @@
                       <p class="font-extrabold text-purple-950">${escapeHtml(v.patientName)} <span class="text-[10px] font-normal text-slate-500">(${escapeHtml(v.mrn || '-')})</span></p>
                       <p class="text-[11px] text-slate-600">Dx: ${escapeHtml(v.diagnosis || '-')}</p>
                     </div>
-                    <span class="px-2.5 py-1 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-extrabold">${formatShortDate(v.followUpDate)}</span>
+                    <div class="flex items-center gap-1.5">
+                      <button type="button" onclick="sendWhatsAppFollowUp('${escapeJsArg(v.id)}')" title="Send WhatsApp Reminder" class="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-bold"><i class="ph-bold ph-whatsapp-logo"></i></button>
+                      <span class="px-2.5 py-1 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-extrabold">${formatShortDate(v.followUpDate)}</span>
+                    </div>
                   </div>
                 `).join('') : '<p class="py-6 text-center text-slate-500">No upcoming follow-up dates scheduled yet.</p>'}
               </div>
@@ -1158,6 +1212,556 @@
           </div>
         </div>
       `;
+    }
+
+    // -------------------------------------------------------------------------
+    // 7B. WHATSAPP INTEGRATION & ONLINE APPOINTMENT BOOKING ENGINE
+    // -------------------------------------------------------------------------
+    function normalizeWhatsAppPhone(rawPhone) {
+      const digits = String(rawPhone || '').replace(/\D/g, '');
+      if (!digits) return '';
+      if (digits.length === 10) return `91${digits}`;
+      if (digits.length === 11 && digits.startsWith('0')) return `91${digits.slice(1)}`;
+      return digits;
+    }
+
+    function openWhatsAppChat(phone, message) {
+      const cleanPhone = normalizeWhatsAppPhone(phone);
+      if (!cleanPhone) {
+        showToast('Valid mobile number required to open WhatsApp.', 'error');
+        return;
+      }
+      const url = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(String(message || ''))}`;
+      openUrlInNewTab(url);
+      recordClinicLog('WhatsApp Message Opened', `To +${cleanPhone}: ${String(message || '').slice(0, 70)}...`, 'WhatsApp');
+      persistState();
+    }
+
+    function buildOnlineBookingShareUrl() {
+      const custom = String(clinicDirectory?.portalLinks?.clinicUrl || '').trim();
+      const base = (custom && /^https?:\/\//i.test(custom))
+        ? custom
+        : (window.location.href && !window.location.protocol.startsWith('blob') && !window.location.protocol.startsWith('about')
+            ? window.location.href.split('?')[0]
+            : 'clinic_management_software.html');
+      const sep = base.includes('?') ? '&' : '?';
+      return `${base}${sep}clinicId=${encodeURIComponent(activeClinic?.id || 'CLN-1001')}&book=1`;
+    }
+
+    function copyOnlineBookingLink() {
+      const url = buildOnlineBookingShareUrl();
+      const ta = document.createElement('textarea');
+      ta.value = url;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch {}
+      ta.remove();
+      showToast('Copied Patient Online Appointment Booking Link!', 'success');
+    }
+
+    function shareBookingLinkViaWhatsApp() {
+      const s = state.settings || {};
+      const link = buildOnlineBookingShareUrl();
+      const msg = `Namaste from *${s.clinicName || 'Shiv Clinic'}* (${s.doctorName || 'Dr. Rutvik Patel'})!\n\nBook your online OPD appointment slot directly using our link:\n${link}\n\nAddress: ${s.address || 'Ahmedabad'}\nPhone: ${s.phone || ''}`;
+      openModal(`
+        <form onsubmit="event.preventDefault(); openWhatsAppChat(document.getElementById('wa-share-ph').value, document.getElementById('wa-share-msg').value); closeModal();" class="space-y-3 text-xs">
+          <div class="flex justify-between items-center border-b border-emerald-100 pb-2">
+            <h3 class="text-base font-extrabold text-emerald-950 flex items-center gap-1.5"><i class="ph-bold ph-whatsapp-logo text-emerald-600 text-lg"></i> Share Online Booking Link on WhatsApp</h3>
+            <button type="button" onclick="closeModal()">✕</button>
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Patient Mobile Number (10 digits or with 91) *</label>
+            <input id="wa-share-ph" required placeholder="e.g., 9825011122" class="w-full px-3 py-2 rounded-xl border border-emerald-200 font-bold" />
+          </div>
+          <div>
+            <label class="block font-bold mb-1">WhatsApp Invitation Message</label>
+            <textarea id="wa-share-msg" rows="5" class="w-full px-3 py-2 rounded-xl border border-emerald-200">${escapeHtml(msg)}</textarea>
+          </div>
+          <div class="flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 font-bold">Cancel</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold flex items-center gap-1.5"><i class="ph-bold ph-whatsapp-logo"></i> Send via WhatsApp</button>
+          </div>
+        </form>
+      `, 'max-w-lg');
+    }
+
+    function sendWhatsAppAppointmentConfirm(apptId) {
+      const a = (state.appointments || []).find((x) => x.id === apptId);
+      if (!a) return;
+      const s = state.settings || {};
+      const msg = `Namaste *${a.patientName}*,\n\nYour appointment at *${s.clinicName || 'Shiv Clinic'}* is *${a.status}*.\n• Booking ID: *${a.bookingNo}*\n• Doctor: *${s.doctorName || 'Dr. Rutvik Patel'}*\n• Date: *${formatShortDate(a.date)}*\n• Time Slot: *${a.slot}*\n• Visit Type: ${a.visitType}\n\nPlease arrive 10 mins prior.\nLocation: ${s.address || ''}`;
+      a.whatsappSent = true;
+      persistState();
+      openWhatsAppChat(a.phone, msg);
+      if (currentUser) renderAll();
+    }
+
+    function sendWhatsAppQueueAlert(queueId) {
+      const q = (state.queue || []).find((x) => x.id === queueId);
+      if (!q) return;
+      const s = state.settings || {};
+      const msg = `Namaste *${q.patientName}*,\n\nYour OPD Queue Token at *${s.clinicName || 'Shiv Clinic'}* is *#${q.token}*.\nDoctor *${s.doctorName || 'Dr. Rutvik Patel'}* is attending patients now. Please be ready at the consultation room.`;
+      openWhatsAppChat(q.phone, msg);
+    }
+
+    function sendWhatsAppFollowUp(visitId) {
+      const v = (state.visits || []).find((x) => x.id === visitId);
+      if (!v) return;
+      const p = (state.patients || []).find((x) => x.id === v.patientId || x.mrn === v.mrn);
+      const s = state.settings || {};
+      const msg = `Namaste *${v.patientName}*,\n\nFriendly follow-up reminder from *${s.clinicName || 'Shiv Clinic'}* (${s.doctorName || 'Dr. Rutvik Patel'}).\nYour next check-up is scheduled on *${formatShortDate(v.followUpDate)}*${v.followUp ? ` (${v.followUp})` : ''}.\nReply here to confirm your slot.`;
+      openWhatsAppChat(p?.phone || '', msg);
+    }
+
+    function sendWhatsAppPrescription(visitId) {
+      const v = (state.visits || []).find((x) => x.id === visitId);
+      if (!v) return;
+      const p = (state.patients || []).find((x) => x.id === v.patientId || x.mrn === v.mrn);
+      const s = state.settings || {};
+      const medsText = (v.medicines || []).map((m, idx) => `${idx + 1}. *${m.name}* — ${m.dose} (${m.timing}) for ${m.duration}`).join('\n') || 'As advised';
+      const msg = `*E-Prescription — ${s.clinicName || 'Shiv Clinic'}*\nDoctor: *${s.doctorName || 'Dr. Rutvik Patel'}*\nPatient: *${v.patientName}* (${v.mrn || '-'})\nDate: ${formatShortDate(v.createdAt)}\nDiagnosis: *${v.diagnosis || '-'}*\n\n*Medicines (Rx):*\n${medsText}${v.advice ? `\n\nAdvice: ${v.advice}` : ''}${v.followUpDate ? `\nNext Follow-up: *${formatShortDate(v.followUpDate)}*` : ''}`;
+      openWhatsAppChat(p?.phone || '', msg);
+    }
+
+    function sendWhatsAppLabReport(orderId) {
+      const o = (state.labOrders || []).find((x) => x.id === orderId);
+      if (!o) return;
+      const p = (state.patients || []).find((x) => x.id === o.patientId || x.mrn === o.mrn);
+      const s = state.settings || {};
+      const summaryLines = (o.items || []).map((it) => {
+        if (it.category === 'Radiology') {
+          return `• *${it.name}*: ${it.impression || it.findings || o.status}`;
+        }
+        const vals = (it.results || []).filter((r) => r.value).map((r) => `${r.name}: *${r.value}* ${r.unit || ''} (${r.flag || 'Normal'})`).join(', ');
+        return `• *${it.name}*: ${vals || o.status}`;
+      }).join('\n');
+      const msg = `*Diagnostic Report — ${s.clinicName || 'Shiv Clinic'}*\nReport No: *${o.orderNo}*\nPatient: *${o.patientName}* (${o.mrn || '-'})\nStatus: *${o.status}*\n\n${summaryLines}\n\nPlease consult ${s.doctorName || 'your doctor'} for clinical correlation.`;
+      openWhatsAppChat(p?.phone || '', msg);
+    }
+
+    function generateOpdTimeSlots() {
+      const slots = [];
+      for (let h = 9; h <= 20; h++) {
+        for (const m of [0, 15, 30, 45]) {
+          if (h === 9 && m < 30) continue;
+          if (h === 20 && m > 30) continue;
+          const ampm = h >= 12 ? 'PM' : 'AM';
+          const hr12 = h > 12 ? h - 12 : h;
+          slots.push(`${String(hr12).padStart(2, '0')}:${String(m).padStart(2, '0')} ${ampm}`);
+        }
+      }
+      return slots;
+    }
+
+    function setAppointmentSearch(val) {
+      appointmentSearch = val;
+      renderAll();
+      const inp = document.getElementById('appt-search-inp');
+      if (inp) { inp.focus(); try { inp.setSelectionRange(val.length, val.length); } catch {} }
+    }
+
+    function renderAppointments() {
+      const appts = state.appointments || [];
+      const today = new Date().toISOString().slice(0, 10);
+      const q = appointmentSearch.trim().toLowerCase();
+      const filtered = appts.filter((a) => {
+        const matchQ = !q || `${a.bookingNo} ${a.patientName} ${a.phone} ${a.reason || ''} ${a.slot}`.toLowerCase().includes(q);
+        const matchS = appointmentStatusFilter === 'All' || a.status === appointmentStatusFilter;
+        const matchD = !appointmentDateFilter || a.date === appointmentDateFilter;
+        return matchQ && matchS && matchD;
+      });
+
+      const onlineCount = appts.filter((a) => a.source === 'Online' || a.source === 'WhatsApp').length;
+      const todayCount = appts.filter((a) => a.date === today && a.status !== 'Cancelled').length;
+      const pendingCount = appts.filter((a) => a.status === 'Pending' || a.status === 'Confirmed').length;
+      const shareUrl = buildOnlineBookingShareUrl();
+
+      return `
+        <div class="space-y-4 text-xs">
+          <!-- WhatsApp & Online Booking Direct Integration Banner -->
+          <div class="soft-card p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-emerald-50 via-teal-50/60 to-purple-50 border-emerald-300 flex flex-wrap justify-between items-center gap-4">
+            <div class="space-y-1 max-w-2xl">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1">
+                  <i class="ph-bold ph-whatsapp-logo"></i> Connected WhatsApp &amp; Online Booking
+                </span>
+                <span class="text-[11px] font-bold text-emerald-900">Clinic Line: ${escapeHtml(state.settings?.phone || '+91 98250 12345')}</span>
+              </div>
+              <h2 class="text-sm font-black text-slate-900">Direct Patient Online Appointment Portal &amp; 1-Click WhatsApp Alerts</h2>
+              <p class="text-[11px] text-slate-600 truncate">Booking Link: <code class="font-mono font-bold text-emerald-950">${escapeHtml(shareUrl)}</code></p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="copyOnlineBookingLink()" class="px-3.5 py-2 rounded-xl bg-white hover:bg-emerald-50 border border-emerald-300 text-emerald-950 font-extrabold flex items-center gap-1.5">
+                <i class="ph-bold ph-copy"></i> Copy Booking Link
+              </button>
+              <button type="button" onclick="shareBookingLinkViaWhatsApp()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold flex items-center gap-1.5 shadow-sm">
+                <i class="ph-bold ph-whatsapp-logo text-base"></i> Share on WhatsApp
+              </button>
+              <button type="button" onclick="openPublicBookingModal()" class="px-3.5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-extrabold flex items-center gap-1.5 shadow-sm">
+                <i class="ph-bold ph-globe"></i> Open Patient Booking Form
+              </button>
+              <button type="button" onclick="openAppointmentModal()" class="px-4 py-2 rounded-xl purple-gradient-btn font-extrabold shadow-sm">
+                + Book Appointment
+              </button>
+            </div>
+          </div>
+
+          <!-- KPI Summary -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div onclick="appointmentDateFilter='${today}'; appointmentStatusFilter='All'; renderAll();" class="soft-card p-3.5 rounded-2xl cursor-pointer hover:border-emerald-400">
+              <p class="text-[10px] font-bold uppercase text-emerald-700">Today's Appointments</p>
+              <p class="text-xl font-black text-emerald-950 mt-0.5">${todayCount}</p>
+            </div>
+            <div onclick="appointmentDateFilter=''; appointmentStatusFilter='Confirmed'; renderAll();" class="soft-card p-3.5 rounded-2xl cursor-pointer hover:border-purple-400">
+              <p class="text-[10px] font-bold uppercase text-purple-700">Upcoming / Confirmed</p>
+              <p class="text-xl font-black text-purple-950 mt-0.5">${pendingCount}</p>
+            </div>
+            <div class="soft-card p-3.5 rounded-2xl">
+              <p class="text-[10px] font-bold uppercase text-teal-700">Online &amp; WhatsApp Bookings</p>
+              <p class="text-xl font-black text-teal-950 mt-0.5">${onlineCount}</p>
+            </div>
+            <div onclick="appointmentDateFilter=''; appointmentStatusFilter='All'; renderAll();" class="soft-card p-3.5 rounded-2xl cursor-pointer hover:border-slate-400">
+              <p class="text-[10px] font-bold uppercase text-slate-500">All Appointments</p>
+              <p class="text-xl font-black text-slate-900 mt-0.5">${appts.length}</p>
+            </div>
+          </div>
+
+          <!-- Appointments Schedule & Check-In Table -->
+          <div class="soft-card p-5 rounded-2xl space-y-4">
+            <div class="flex flex-wrap justify-between items-center gap-3">
+              <div class="flex flex-wrap items-center gap-2">
+                <input id="appt-search-inp" value="${escapeHtml(appointmentSearch)}" oninput="setAppointmentSearch(this.value)" placeholder="Search booking ID, patient, phone, slot..." class="px-3.5 py-2 rounded-xl border border-purple-200 w-64" />
+                <input type="date" value="${escapeHtml(appointmentDateFilter)}" onchange="appointmentDateFilter=this.value; renderAll();" class="px-3 py-2 rounded-xl border border-purple-200 bg-white font-bold" />
+                ${appointmentDateFilter ? `<button type="button" onclick="appointmentDateFilter=''; renderAll();" class="px-2.5 py-2 rounded-xl bg-slate-100 text-slate-700 font-bold">All Dates</button>` : ''}
+                <select onchange="appointmentStatusFilter=this.value; renderAll();" class="px-3 py-2 rounded-xl border border-purple-200 bg-white font-bold">
+                  ${['All', 'Pending', 'Confirmed', 'Checked-In', 'Completed', 'Cancelled'].map((st) => `<option ${appointmentStatusFilter === st ? 'selected' : ''}>${st}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-purple-50 text-purple-950">
+                  <tr>
+                    <th class="p-3">Booking &amp; Source</th>
+                    <th class="p-3">Date &amp; Slot</th>
+                    <th class="p-3">Patient &amp; Mobile</th>
+                    <th class="p-3">Visit Type &amp; Reason</th>
+                    <th class="p-3">Status</th>
+                    <th class="p-3 text-right">WhatsApp &amp; Queue Actions</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-purple-100">
+                  ${filtered.length ? filtered.map((a) => {
+                    const stCls = a.status === 'Checked-In'
+                      ? 'bg-purple-100 text-purple-950'
+                      : a.status === 'Confirmed'
+                        ? 'bg-emerald-100 text-emerald-900'
+                        : a.status === 'Completed'
+                          ? 'bg-slate-100 text-slate-700'
+                          : a.status === 'Cancelled'
+                            ? 'bg-red-100 text-red-800'
+                            : 'bg-amber-100 text-amber-900';
+                    const srcBadge = a.source === 'Online'
+                      ? 'bg-teal-100 text-teal-900 border-teal-200'
+                      : a.source === 'WhatsApp'
+                        ? 'bg-emerald-100 text-emerald-900 border-emerald-200'
+                        : 'bg-purple-100 text-purple-900 border-purple-200';
+                    return `
+                      <tr class="hover:bg-purple-50/30">
+                        <td class="p-3 whitespace-nowrap">
+                          <span class="font-extrabold text-purple-950 block">${escapeHtml(a.bookingNo)}</span>
+                          <span class="px-2 py-0.5 rounded-full border text-[9px] font-extrabold ${srcBadge}">${escapeHtml(a.source || 'Reception')}</span>
+                        </td>
+                        <td class="p-3 whitespace-nowrap">
+                          <span class="font-extrabold text-slate-900 block">${formatShortDate(a.date)}</span>
+                          <span class="px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-950 font-black text-[10px]">${escapeHtml(a.slot)}</span>
+                        </td>
+                        <td class="p-3">
+                          <p class="font-extrabold text-slate-900">${escapeHtml(a.patientName)} <span class="font-normal text-slate-500">(${a.age || '-'}Y/${escapeHtml((a.gender || 'M')[0])})</span></p>
+                          <p class="text-[11px] font-bold text-emerald-800">${escapeHtml(a.phone)}</p>
+                        </td>
+                        <td class="p-3">
+                          <span class="font-bold text-purple-900 block">${escapeHtml(a.visitType || 'New Consultation')}</span>
+                          <span class="text-slate-600">${escapeHtml(a.reason || '-')}</span>
+                        </td>
+                        <td class="p-3 whitespace-nowrap">
+                          <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${stCls}">${escapeHtml(a.status)}</span>
+                          ${a.whatsappSent ? '<span class="block text-[9px] text-emerald-700 font-bold mt-0.5">WhatsApp Sent ✓</span>' : ''}
+                        </td>
+                        <td class="p-3 text-right whitespace-nowrap space-x-1">
+                          <button type="button" onclick="sendWhatsAppAppointmentConfirm('${escapeJsArg(a.id)}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold inline-flex items-center gap-1" title="Send WhatsApp Confirmation">
+                            <i class="ph-bold ph-whatsapp-logo"></i> WhatsApp
+                          </button>
+                          ${!['Checked-In', 'Completed', 'Cancelled'].includes(a.status) ? `
+                            <button type="button" onclick="checkInAppointmentToQueue('${escapeJsArg(a.id)}')" class="px-2.5 py-1 rounded-lg purple-gradient-btn font-extrabold">
+                              Check-In → Queue
+                            </button>
+                          ` : ''}
+                          <button type="button" onclick="openAppointmentModal('${escapeJsArg(a.id)}')" class="px-2.5 py-1 rounded-lg border border-purple-200 font-bold">Edit</button>
+                          ${a.status !== 'Cancelled' ? `<button type="button" onclick="cancelAppointment('${escapeJsArg(a.id)}')" class="px-2 py-1 rounded-lg bg-red-50 text-red-700 font-bold">✕</button>` : ''}
+                        </td>
+                      </tr>
+                    `;
+                  }).join('') : '<tr><td colspan="6" class="p-6 text-center text-slate-500">No appointments match your filter.</td></tr>'}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function openAppointmentModal(apptId = '') {
+      const a = (state.appointments || []).find((x) => x.id === apptId);
+      const pts = state.patients || [];
+      const slots = generateOpdTimeSlots();
+      const today = new Date().toISOString().slice(0, 10);
+
+      openModal(`
+        <form onsubmit="event.preventDefault(); saveAppointmentBooking('${escapeJsArg(apptId)}', false);" class="space-y-3.5 text-xs">
+          <div class="flex justify-between items-center border-b border-purple-100 pb-2">
+            <h3 class="text-base font-extrabold text-purple-950">${a ? `Edit Appointment — ${escapeHtml(a.bookingNo)}` : 'Book New OPD Appointment'}</h3>
+            <button type="button" onclick="closeModal()">✕</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="sm:col-span-2">
+              <label class="block font-bold mb-1">Existing Patient (Optional Quick-Fill)</label>
+              <select onchange="prefillApptFromPatient(this.value)" class="w-full px-3 py-2 rounded-xl border border-purple-200 bg-purple-50/40 font-bold">
+                <option value="">-- New / Walk-in / Online Patient --</option>
+                ${pts.map((p) => `<option value="${escapeHtml(p.id)}" ${p.id === a?.patientId ? 'selected' : ''}>${escapeHtml(p.name)} (${escapeHtml(p.mrn)}) — ${escapeHtml(p.phone)}</option>`).join('')}
+              </select>
+            </div>
+            <div><label class="block font-bold mb-1">Patient Full Name *</label><input id="ap-name" required value="${escapeHtml(a?.patientName || '')}" class="w-full px-3 py-2 rounded-xl border border-purple-200 font-bold" /></div>
+            <div><label class="block font-bold mb-1">WhatsApp / Mobile Number *</label><input id="ap-phone" required value="${escapeHtml(a?.phone || '')}" placeholder="98250XXXXX" class="w-full px-3 py-2 rounded-xl border border-purple-200 font-bold" /></div>
+            <div><label class="block font-bold mb-1">Age (Years)</label><input id="ap-age" type="number" min="0" max="125" value="${a?.age ?? 35}" class="w-full px-3 py-2 rounded-xl border border-purple-200" /></div>
+            <div>
+              <label class="block font-bold mb-1">Gender</label>
+              <select id="ap-gender" class="w-full px-3 py-2 rounded-xl border border-purple-200 bg-white">
+                ${['Male', 'Female', 'Other'].map((g) => `<option ${a?.gender === g ? 'selected' : ''}>${g}</option>`).join('')}
+              </select>
+            </div>
+            <div><label class="block font-bold mb-1">Appointment Date *</label><input id="ap-date" type="date" required value="${escapeHtml(a?.date || today)}" class="w-full px-3 py-2 rounded-xl border border-purple-200 font-bold" /></div>
+            <div>
+              <label class="block font-bold mb-1">Time Slot *</label>
+              <select id="ap-slot" class="w-full px-3 py-2 rounded-xl border border-purple-200 bg-white font-bold">
+                ${slots.map((sl) => `<option ${a?.slot === sl ? 'selected' : ''}>${sl}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block font-bold mb-1">Visit Type</label>
+              <select id="ap-type" class="w-full px-3 py-2 rounded-xl border border-purple-200 bg-white">
+                ${['New Consultation', 'Follow-up', 'Report Review', 'Vaccination / Procedure'].map((t) => `<option ${a?.visitType === t ? 'selected' : ''}>${t}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block font-bold mb-1">Booking Channel</label>
+              <select id="ap-source" class="w-full px-3 py-2 rounded-xl border border-purple-200 bg-white font-bold">
+                ${['WhatsApp', 'Online', 'Reception', 'Phone Call'].map((src) => `<option ${(a?.source || 'WhatsApp') === src ? 'selected' : ''}>${src}</option>`).join('')}
+              </select>
+            </div>
+            <div class="sm:col-span-2"><label class="block font-bold mb-1">Chief Reason / Symptoms</label><input id="ap-reason" value="${escapeHtml(a?.reason || '')}" placeholder="e.g., Fever since 2 days, BP checkup" class="w-full px-3 py-2 rounded-xl border border-purple-200" /></div>
+          </div>
+          <label class="inline-flex items-center gap-2 font-bold text-emerald-900 cursor-pointer pt-1">
+            <input id="ap-send-wa" type="checkbox" checked /> Send WhatsApp Confirmation immediately after saving
+          </label>
+          <div class="flex justify-end gap-2 pt-2 border-t border-purple-100">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-purple-200 font-bold">Cancel</button>
+            <button type="submit" class="px-5 py-2 rounded-xl purple-gradient-btn font-extrabold">Save Appointment</button>
+          </div>
+        </form>
+      `, 'max-w-lg');
+    }
+
+    function openPublicBookingModal() {
+      if (!clinicDirectory) loadNetworkDb();
+      const s = state.settings || {};
+      const slots = generateOpdTimeSlots();
+      const today = new Date().toISOString().slice(0, 10);
+      openModal(`
+        <form onsubmit="event.preventDefault(); saveAppointmentBooking('', true);" class="space-y-4 text-xs">
+          <div class="p-4 rounded-2xl bg-gradient-to-r from-emerald-700 to-teal-700 text-white flex justify-between items-start">
+            <div>
+              <span class="px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-extrabold uppercase tracking-wider">Online Self-Booking</span>
+              <h3 class="text-lg font-black mt-1">${escapeHtml(s.clinicName || 'Shiv Clinic')}</h3>
+              <p class="text-[11px] text-emerald-100">Consulting: <b>${escapeHtml(s.doctorName || 'Dr. Rutvik Patel')}</b> (${escapeHtml(s.doctorQual || 'MBBS, MD')}) &bull; Fee: ${formatINR(s.consultFee || 300)}</p>
+            </div>
+            <button type="button" onclick="closeModal()" class="text-white/80 hover:text-white font-bold">✕</button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div><label class="block font-bold mb-1">Your Full Name *</label><input id="ap-name" required placeholder="Enter patient name" class="w-full px-3 py-2.5 rounded-xl border border-emerald-200 font-bold" /></div>
+            <div><label class="block font-bold mb-1">WhatsApp Mobile Number *</label><input id="ap-phone" required placeholder="10-digit mobile number" class="w-full px-3 py-2.5 rounded-xl border border-emerald-200 font-bold" /></div>
+            <div><label class="block font-bold mb-1">Age (Years) *</label><input id="ap-age" type="number" min="0" max="125" required value="30" class="w-full px-3 py-2.5 rounded-xl border border-emerald-200" /></div>
+            <div>
+              <label class="block font-bold mb-1">Gender</label>
+              <select id="ap-gender" class="w-full px-3 py-2.5 rounded-xl border border-emerald-200 bg-white">
+                <option>Male</option><option>Female</option><option>Other</option>
+              </select>
+            </div>
+            <div><label class="block font-bold mb-1">Preferred Date *</label><input id="ap-date" type="date" required min="${today}" value="${today}" class="w-full px-3 py-2.5 rounded-xl border border-emerald-200 font-bold" /></div>
+            <div>
+              <label class="block font-bold mb-1">Preferred Time Slot *</label>
+              <select id="ap-slot" class="w-full px-3 py-2.5 rounded-xl border border-emerald-200 bg-white font-bold">
+                ${slots.map((sl) => `<option>${sl}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block font-bold mb-1">Consultation Type</label>
+              <select id="ap-type" class="w-full px-3 py-2.5 rounded-xl border border-emerald-200 bg-white">
+                <option>New Consultation</option>
+                <option>Follow-up</option>
+                <option>Report Review</option>
+              </select>
+            </div>
+            <div><label class="block font-bold mb-1">Health Concern / Symptoms</label><input id="ap-reason" placeholder="Briefly describe symptoms" class="w-full px-3 py-2.5 rounded-xl border border-emerald-200" /></div>
+          </div>
+          <input type="hidden" id="ap-source" value="Online" />
+          <label class="inline-flex items-center gap-2 font-bold text-emerald-950 cursor-pointer">
+            <input id="ap-send-wa" type="checkbox" checked /> Send booking confirmation to Clinic on WhatsApp
+          </label>
+          <div class="flex justify-end gap-2 pt-2 border-t border-emerald-100">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 font-bold">Close</button>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-extrabold shadow-md">Confirm Online Appointment</button>
+          </div>
+        </form>
+      `, 'max-w-lg');
+    }
+
+    function prefillApptFromPatient(patientId) {
+      const p = (state.patients || []).find((x) => x.id === patientId);
+      if (!p) return;
+      document.getElementById('ap-name').value = p.name || '';
+      document.getElementById('ap-phone').value = p.phone || '';
+      document.getElementById('ap-age').value = p.age ?? 35;
+      document.getElementById('ap-gender').value = p.gender || 'Male';
+    }
+
+    function saveAppointmentBooking(apptId = '', isPublicSelfBooking = false) {
+      state.appointments = Array.isArray(state.appointments) ? state.appointments : [];
+      const name = document.getElementById('ap-name').value.trim();
+      const phone = document.getElementById('ap-phone').value.trim();
+      const age = Number(document.getElementById('ap-age').value || 0);
+      const gender = document.getElementById('ap-gender').value;
+      const date = document.getElementById('ap-date').value;
+      const slot = document.getElementById('ap-slot').value;
+      const visitType = document.getElementById('ap-type').value;
+      const source = document.getElementById('ap-source')?.value || (isPublicSelfBooking ? 'Online' : 'Reception');
+      const reason = document.getElementById('ap-reason').value.trim();
+      const sendWa = Boolean(document.getElementById('ap-send-wa')?.checked);
+
+      let matchedPt = (state.patients || []).find((p) => String(p.phone || '').replace(/\D/g, '').endsWith(phone.replace(/\D/g, '').slice(-10)) && p.name.toLowerCase() === name.toLowerCase());
+      if (!matchedPt) {
+        const code = activeClinic?.code || 'SHIV-MAIN';
+        const mrn = `${code}-${1001 + (state.patients || []).length}`;
+        matchedPt = { id: `PT-${Date.now()}`, mrn, name, phone, age, gender, bloodGroup: '', allergies: 'None', address: '', createdAt: new Date().toISOString() };
+        state.patients.unshift(matchedPt);
+      }
+
+      if (apptId) {
+        const hit = state.appointments.find((x) => x.id === apptId);
+        if (hit) {
+          Object.assign(hit, { patientId: matchedPt.id, patientName: name, phone, age, gender, date, slot, visitType, source, reason });
+          recordClinicLog('Appointment Updated', `${hit.bookingNo} — ${name} (${date} ${slot})`, 'Appointments');
+          persistState();
+          closeModal();
+          showToast(`Updated appointment ${hit.bookingNo}!`, 'success');
+          if (sendWa) sendWhatsAppAppointmentConfirm(hit.id);
+          if (currentUser) renderAll();
+        }
+        return;
+      }
+
+      const bookingNo = `BK-${1001 + state.appointments.length}`;
+      const newAppt = {
+        id: `APT-${Date.now()}`,
+        bookingNo,
+        source,
+        patientId: matchedPt.id,
+        patientName: name,
+        phone,
+        age,
+        gender,
+        date,
+        slot,
+        visitType,
+        reason,
+        status: 'Confirmed',
+        whatsappSent: sendWa,
+        createdAt: new Date().toISOString()
+      };
+      state.appointments.unshift(newAppt);
+      recordClinicLog(`${source} Appointment Booked`, `${bookingNo} — ${name} (${date} at ${slot})`, 'Appointments');
+      persistState();
+      closeModal();
+
+      if (isPublicSelfBooking) {
+        const s = state.settings || {};
+        const clinicWa = s.whatsappNumber || s.phone || '';
+        const waMsg = `Namaste *${s.clinicName || 'Shiv Clinic'}*,\nI have booked an online appointment:\n• Booking ID: *${bookingNo}*\n• Patient: *${name}* (${age}Y/${gender})\n• Mobile: ${phone}\n• Date & Slot: *${formatShortDate(date)} at ${slot}*\n• Type: ${visitType}${reason ? `\n• Reason: ${reason}` : ''}`;
+        openModal(`
+          <div class="space-y-4 text-xs text-center py-2">
+            <div class="w-14 h-14 mx-auto rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center">
+              <i class="ph-bold ph-check-circle text-3xl"></i>
+            </div>
+            <div>
+              <h3 class="text-lg font-black text-emerald-950">Appointment Confirmed! (${escapeHtml(bookingNo)})</h3>
+              <p class="text-slate-600 mt-1">Scheduled for <b>${escapeHtml(name)}</b> on <b>${formatShortDate(date)} at ${escapeHtml(slot)}</b>.</p>
+            </div>
+            <div class="flex flex-wrap justify-center gap-2 pt-2">
+              ${clinicWa ? `<button type="button" onclick="openWhatsAppChat('${escapeJsArg(clinicWa)}', '${escapeJsArg(waMsg)}')" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold flex items-center gap-1.5"><i class="ph-bold ph-whatsapp-logo text-base"></i> Send Details to Clinic WhatsApp</button>` : ''}
+              <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 font-bold">Done</button>
+            </div>
+          </div>
+        `, 'max-w-md');
+      } else {
+        showToast(`Booked ${bookingNo} for ${name}!`, 'success');
+        if (sendWa) sendWhatsAppAppointmentConfirm(newAppt.id);
+        if (currentUser) renderAll();
+      }
+    }
+
+    function checkInAppointmentToQueue(apptId) {
+      const a = (state.appointments || []).find((x) => x.id === apptId);
+      if (!a) return;
+      let p = (state.patients || []).find((x) => x.id === a.patientId || x.name.toLowerCase() === a.patientName.toLowerCase());
+      if (!p) {
+        const code = activeClinic?.code || 'SHIV-MAIN';
+        const mrn = `${code}-${1001 + (state.patients || []).length}`;
+        p = { id: `PT-${Date.now()}`, mrn, name: a.patientName, phone: a.phone, age: a.age || 35, gender: a.gender || 'Male', bloodGroup: '', allergies: 'None', address: '', createdAt: new Date().toISOString() };
+        state.patients.unshift(p);
+      }
+      const nextToken = (state.queue || []).reduce((m, x) => Math.max(m, Number(x.token || 0)), 0) + 1;
+      state.queue.push({
+        id: `Q-${Date.now()}`,
+        token: nextToken,
+        patientId: p.id,
+        patientName: p.name,
+        mrn: p.mrn,
+        phone: p.phone,
+        ageGender: `${p.age}Y / ${p.gender}`,
+        type: a.visitType || 'New Consultation',
+        status: 'Waiting',
+        time: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
+      });
+      a.status = 'Checked-In';
+      recordClinicLog('Appointment Checked-In', `${a.bookingNo} (${p.name}) → OPD Token #${nextToken}`, 'Appointments');
+      persistState();
+      showToast(`Checked in ${p.name} as OPD Token #${nextToken}!`, 'success');
+      renderAll();
+    }
+
+    function cancelAppointment(apptId) {
+      const a = (state.appointments || []).find((x) => x.id === apptId);
+      if (!a) return;
+      openConfirmModal('Cancel Appointment', `Cancel appointment ${a.bookingNo} for ${a.patientName}?`, () => {
+        a.status = 'Cancelled';
+        recordClinicLog('Appointment Cancelled', `${a.bookingNo} — ${a.patientName}`, 'Appointments');
+        persistState();
+        renderAll();
+      }, 'Cancel Booking');
     }
 
     // -------------------------------------------------------------------------
@@ -1293,6 +1897,7 @@
             <div class="flex flex-wrap gap-1.5">
               ${hasBlobFile ? `<button type="button" onclick="viewUploadedReportFile('${escapeJsArg(o.id)}')" class="px-2.5 py-1 rounded-lg bg-teal-50 border border-teal-300 text-teal-900 font-bold">View File</button>` : ''}
               <button type="button" onclick="openLabResultEntryModal('${escapeJsArg(o.id)}')" class="px-2.5 py-1 rounded-lg bg-white border border-sky-200 text-sky-900 font-bold">Scan AI / Edit Values</button>
+              <button type="button" onclick="printLabReport('${escapeJsArg(o.id)}')" class="px-2.5 py-1 rounded-lg bg-emerald-700 text-white font-bold inline-flex items-center gap-1"><i class="ph-bold ph-printer"></i> Print Report</button>
               <button type="button" onclick="openLabReportModal('${escapeJsArg(o.id)}')" class="px-2.5 py-1 rounded-lg bg-sky-700 text-white font-bold">Full Report</button>
             </div>
           </div>
@@ -1344,6 +1949,7 @@
               <button type="button" onclick="openEmrForPatient('${escapeJsArg(p.id)}')" class="px-3 py-1.5 rounded-xl purple-gradient-btn font-bold">+ New EMR</button>
               <button type="button" onclick="openLabOrderForPatient('${escapeJsArg(p.id)}')" class="px-3 py-1.5 rounded-xl bg-sky-100 text-sky-950 font-bold">+ Order Lab</button>
               <button type="button" onclick="openOutsideReportModal('${escapeJsArg(p.id)}')" class="px-3 py-1.5 rounded-xl bg-amber-100 text-amber-950 font-bold">+ Scan Outside Report</button>
+              <button type="button" onclick="printPatientWholeHistory('${escapeJsArg(p.id)}')" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white font-bold inline-flex items-center gap-1"><i class="ph-bold ph-printer"></i> Print History</button>
               <button type="button" onclick="downloadPatientHistoryPdf('${escapeJsArg(p.id)}')" class="px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-950 font-bold">History PDF</button>
               <button type="button" onclick="closeModal()" class="px-2.5 py-1.5 rounded-xl border border-purple-200 font-bold">✕</button>
             </div>
@@ -1403,6 +2009,41 @@
       doc.save(`${p.mrn}_Whole_History.pdf`);
     }
 
+    function printPatientWholeHistory(patientId) {
+      const p = (state.patients || []).find((x) => x.id === patientId);
+      if (!p) return;
+      const s = state.settings || {};
+      const visits = (state.visits || []).filter((v) => v.patientId === p.id || v.mrn === p.mrn);
+      const labs = (state.labOrders || []).filter((o) => o.patientId === p.id || o.mrn === p.mrn);
+      const html = `
+        <div style="border:1.5px solid #2e1065; padding:16px; max-width:800px; margin:0 auto; font-family:Arial,Helvetica,sans-serif; font-size:11.5px; color:#111; background:#fff;">
+          <div style="display:flex; justify-content:space-between; border-bottom:2px solid #4c1d95; padding-bottom:8px; margin-bottom:10px;">
+            <div>
+              <div style="font-size:19px; font-weight:900; color:#3b0764;">${escapeHtml(s.clinicName || 'Shiv Clinic')}</div>
+              <div style="font-size:11px; color:#444;">${escapeHtml(s.address || '')} &bull; Ph: ${escapeHtml(s.phone || '')}</div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:13px; font-weight:900; color:#3b0764;">PATIENT CLINICAL SUMMARY</div>
+              <div style="font-size:11px;">Printed: ${escapeHtml(formatDateTime(new Date().toISOString()))}</div>
+            </div>
+          </div>
+          <div style="background:#f5f3ff; border:1px solid #ddd6fe; padding:8px 10px; border-radius:6px; margin-bottom:10px;">
+            <b>Patient:</b> ${escapeHtml(p.name)} (${escapeHtml(p.mrn)}) &bull; <b>Age/Sex:</b> ${p.age}Y / ${escapeHtml(p.gender)} &bull; <b>Ph:</b> ${escapeHtml(p.phone)} &bull; <b>Allergies:</b> ${escapeHtml(p.allergies || 'None')}
+          </div>
+          <h4 style="margin:10px 0 4px; color:#3b0764;">EMR Consultations &amp; Prescriptions (${visits.length})</h4>
+          <table style="width:100%; border-collapse:collapse; margin-bottom:12px;">
+            <thead><tr style="background:#ede9fe;"><th style="border:1px solid #c4b5fd; padding:5px; text-align:left;">Visit &amp; Date</th><th style="border:1px solid #c4b5fd; padding:5px; text-align:left;">Diagnosis</th><th style="border:1px solid #c4b5fd; padding:5px; text-align:left;">Medicines</th></tr></thead>
+            <tbody>
+              ${visits.length ? visits.map((v) => `<tr><td style="border:1px solid #ddd6fe; padding:5px;"><b>${escapeHtml(v.id)}</b><br/>${escapeHtml(formatShortDate(v.createdAt))}</td><td style="border:1px solid #ddd6fe; padding:5px;">${escapeHtml(v.diagnosis || '-')}</td><td style="border:1px solid #ddd6fe; padding:5px;">${(v.medicines || []).map((m) => `${escapeHtml(m.name)} (${escapeHtml(m.dose)})`).join(', ') || '-'}</td></tr>`).join('') : '<tr><td colspan="3" style="border:1px solid #ddd6fe; padding:5px;">No EMR consultations recorded.</td></tr>'}
+            </tbody>
+          </table>
+          <h4 style="margin:10px 0 4px; color:#0c4a6e;">Diagnostic Lab &amp; Radiology Reports (${labs.length})</h4>
+          ${labs.length ? labs.map((o) => `<div style="border:1px solid #bae6fd; padding:6px 8px; margin-bottom:6px; border-radius:4px;"><b>${escapeHtml(o.orderNo)}</b> (${escapeHtml(formatShortDate(o.reportedAt || o.createdAt))}) — ${(o.items || []).map((it) => `${escapeHtml(it.name)}: ${it.category === 'Radiology' ? escapeHtml(it.impression || it.findings || 'Pending') : (it.results || []).filter((r) => r.value).map((r) => `${escapeHtml(r.name)}=${escapeHtml(r.value)} ${escapeHtml(r.unit || '')}`).join(', ') || 'Pending'}`).join(' | ')}</div>`).join('') : '<p>No lab or radiology reports recorded.</p>'}
+        </div>
+      `;
+      triggerClinicHtmlPrint(html, `${p.mrn}_Clinical_History`);
+    }
+
     // -------------------------------------------------------------------------
     // 9. LIVE OPD QUEUE (INSTANT REMOVAL ON DONE)
     // -------------------------------------------------------------------------
@@ -1431,6 +2072,7 @@
                     <td class="p-3">${escapeHtml(item.type)}</td>
                     <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${item.status === 'In Consultation' ? 'bg-purple-200 text-purple-950' : 'bg-amber-100 text-amber-900'}">${escapeHtml(item.status)}</span></td>
                     <td class="p-3 text-right whitespace-nowrap space-x-1">
+                      <button type="button" onclick="sendWhatsAppQueueAlert('${escapeJsArg(item.id)}')" title="Send WhatsApp Token Alert" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-bold inline-flex items-center gap-1"><i class="ph-bold ph-whatsapp-logo"></i> Alert</button>
                       <button type="button" onclick="startConsultationFromQueue('${escapeJsArg(item.id)}')" class="px-3 py-1 rounded-lg purple-gradient-btn font-bold">Consult in EMR</button>
                       <button type="button" onclick="completeQueueItem('${escapeJsArg(item.id)}')" class="px-3 py-1 rounded-lg bg-emerald-100 text-emerald-900 font-bold">Done ✓</button>
                     </td>
@@ -1661,7 +2303,7 @@
               <div><label class="block font-bold mb-1">Follow-up Note</label><input value="${escapeHtml(emrDraft.followUp)}" oninput="emrDraft.followUp=this.value" placeholder="Review with CBC report" class="w-full px-3 py-2 rounded-xl border border-purple-200" /></div>
             </div>
 
-            <!-- Action Buttons (Save & Print instead of Save & Rx PDF) -->
+            <!-- Action Buttons -->
             <div class="flex flex-wrap justify-end gap-2 pt-2 border-t border-purple-100">
               <button type="button" onclick="saveEmrVisit({ sendToLab: true })" class="px-4 py-2.5 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-950 font-extrabold">Save &amp; Send to Lab</button>
               <button type="button" onclick="saveEmrVisit({ sendToPharmacy: true })" class="px-4 py-2.5 rounded-xl ph-link-btn font-extrabold">Save &amp; Send to Pharmacy ↗</button>
@@ -1684,6 +2326,7 @@
                       <td class="p-3">${v.followUpDate ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold">${formatShortDate(v.followUpDate)}</span>` : '-'}</td>
                       <td class="p-3 text-right whitespace-nowrap space-x-1">
                         <button type="button" onclick="editEmrVisit('${escapeJsArg(v.id)}')" class="px-2.5 py-1 rounded-lg bg-purple-100 text-purple-950 font-bold">Edit EMR</button>
+                        <button type="button" onclick="sendWhatsAppPrescription('${escapeJsArg(v.id)}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold inline-flex items-center gap-1"><i class="ph-bold ph-whatsapp-logo"></i> WhatsApp Rx</button>
                         <button type="button" onclick="openPharmacySoftware('${escapeJsArg(v.id)}')" class="px-2.5 py-1 rounded-lg ph-link-btn font-bold">Pharmacy ↗</button>
                         <button type="button" onclick="printPrescriptionVisit('${escapeJsArg(v.id)}')" class="px-2.5 py-1 rounded-lg border border-purple-200 font-bold">Print Rx</button>
                       </td>
@@ -1876,7 +2519,7 @@
     }
 
     // -------------------------------------------------------------------------
-    // 11. CONNECTED LAB, BLOOD IX, RADIOLOGY & OUTSIDE REPORT AI SCANNER
+    // 11. CONNECTED LAB, BLOOD IX, RADIOLOGY & PRINT REPORTS
     // -------------------------------------------------------------------------
     function setLabOrderSearch(val) {
       labOrderSearch = val;
@@ -1978,10 +2621,13 @@
             <div class="soft-card p-5 rounded-2xl space-y-4">
               <div class="flex flex-wrap justify-between items-center gap-3">
                 <input id="lab-ord-search" value="${escapeHtml(labOrderSearch)}" oninput="setLabOrderSearch(this.value)" placeholder="Search order no, patient, MRN, outside lab, test..." class="px-3.5 py-2 rounded-xl border border-purple-200 w-72" />
-                <div class="inline-flex rounded-xl bg-purple-50 p-1 border border-purple-200">
-                  <button type="button" onclick="labSourceFilter='All'; renderAll();" class="px-3 py-1 rounded-lg font-extrabold ${labSourceFilter === 'All' ? 'purple-gradient-btn' : 'text-purple-950'}">All (${allOrders.length})</button>
-                  <button type="button" onclick="labSourceFilter='In-House'; renderAll();" class="px-3 py-1 rounded-lg font-extrabold ${labSourceFilter === 'In-House' ? 'bg-purple-700 text-white' : 'text-purple-950'}">In-House (${inHouseCount})</button>
-                  <button type="button" onclick="labSourceFilter='Outside'; renderAll();" class="px-3 py-1 rounded-lg font-extrabold ${labSourceFilter === 'Outside' ? 'bg-amber-600 text-white' : 'text-amber-900'}">Outside Reports (${outsideCount})</button>
+                <div class="flex flex-wrap items-center gap-2">
+                  <div class="inline-flex rounded-xl bg-purple-50 p-1 border border-purple-200">
+                    <button type="button" onclick="labSourceFilter='All'; renderAll();" class="px-3 py-1 rounded-lg font-extrabold ${labSourceFilter === 'All' ? 'purple-gradient-btn' : 'text-purple-950'}">All (${allOrders.length})</button>
+                    <button type="button" onclick="labSourceFilter='In-House'; renderAll();" class="px-3 py-1 rounded-lg font-extrabold ${labSourceFilter === 'In-House' ? 'bg-purple-700 text-white' : 'text-purple-950'}">In-House (${inHouseCount})</button>
+                    <button type="button" onclick="labSourceFilter='Outside'; renderAll();" class="px-3 py-1 rounded-lg font-extrabold ${labSourceFilter === 'Outside' ? 'bg-amber-600 text-white' : 'text-amber-900'}">Outside Reports (${outsideCount})</button>
+                  </div>
+                  <button type="button" onclick="printLabRegisterSummary()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold inline-flex items-center gap-1.5 shadow-sm"><i class="ph-bold ph-printer"></i> Print Lab Register</button>
                 </div>
               </div>
               <div class="overflow-x-auto">
@@ -2009,7 +2655,9 @@
                           <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${o.status === 'Reported' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'}">${escapeHtml(o.status)}</span></td>
                           <td class="p-3 font-bold">${isOut && !Number(o.netTotal) ? '<span class="text-slate-400">External</span>' : formatINR(o.netTotal)}</td>
                           <td class="p-3 text-right whitespace-nowrap space-x-1">
+                            <button type="button" onclick="sendWhatsAppLabReport('${escapeJsArg(o.id)}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold inline-flex items-center gap-1" title="Share Report Summary on WhatsApp"><i class="ph-bold ph-whatsapp-logo"></i> WhatsApp</button>
                             <button type="button" onclick="openLabResultEntryModal('${escapeJsArg(o.id)}')" class="px-2.5 py-1 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-950 font-bold">Scan AI / Values</button>
+                            <button type="button" onclick="printLabReport('${escapeJsArg(o.id)}')" class="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold inline-flex items-center gap-1"><i class="ph-bold ph-printer"></i> Print</button>
                             <button type="button" onclick="openLabReportModal('${escapeJsArg(o.id)}')" class="px-2.5 py-1 rounded-lg purple-gradient-btn font-bold">Report</button>
                           </td>
                         </tr>
@@ -2022,6 +2670,168 @@
           ` : labTab === 'new' ? renderNewLabOrderForm() : renderLabTestMaster()}
         </div>
       `;
+    }
+
+    function buildLabReportPrintHTML(o) {
+      const s = state.settings || {};
+      const p = (state.patients || []).find((x) => x.id === o.patientId || x.mrn === o.mrn);
+      const isOutside = o.source === 'Outside' || o.isOutside;
+      const isRadOnly = (o.items || []).length > 0 && (o.items || []).every((i) => i.category === 'Radiology');
+
+      const panelsHtml = (o.items || []).map((item) => {
+        if (item.category === 'Radiology') {
+          return `
+            <div style="border:1px solid #cbd5e1; border-radius:6px; padding:10px 12px; margin-bottom:10px;">
+              <div style="font-size:13px; font-weight:900; color:#1e1b4b; border-bottom:1px solid #e2e8f0; padding-bottom:4px; margin-bottom:6px;">
+                ${escapeHtml(item.name)} <span style="font-size:10px; font-weight:700; color:#4f46e5;">[RADIOLOGY / IMAGING]</span>
+              </div>
+              <div style="margin-bottom:6px;"><b>Findings:</b><br/>${escapeHtml(item.findings || 'Findings pending').replace(/\n/g, '<br/>')}</div>
+              ${item.impression ? `<div style="background:#f8fafc; border-left:3px solid #4338ca; padding:6px 8px;"><b>Impression:</b> ${escapeHtml(item.impression)}</div>` : ''}
+            </div>
+          `;
+        }
+        const res = item.results || [];
+        return `
+          <div style="margin-bottom:12px;">
+            <div style="font-size:12.5px; font-weight:900; color:#0c4a6e; background:#e0f2fe; border:1px solid #7dd3fc; border-bottom:none; padding:5px 8px;">
+              ${escapeHtml(item.name)}
+            </div>
+            <table style="width:100%; border-collapse:collapse; font-size:11.5px;">
+              <thead>
+                <tr style="background:#f8fafc; text-align:left;">
+                  <th style="border:1px solid #94a3b8; padding:5px 8px;">Investigation / Parameter</th>
+                  <th style="border:1px solid #94a3b8; padding:5px 8px; text-align:right;">Observed Value</th>
+                  <th style="border:1px solid #94a3b8; padding:5px 8px;">Unit</th>
+                  <th style="border:1px solid #94a3b8; padding:5px 8px;">Biological Ref. Interval</th>
+                  <th style="border:1px solid #94a3b8; padding:5px 8px; text-align:center;">Flag</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${res.length ? res.map((r) => {
+                  const isAbnormal = r.flag && r.flag !== 'Normal';
+                  return `
+                    <tr>
+                      <td style="border:1px solid #cbd5e1; padding:5px 8px; font-weight:600;">${escapeHtml(r.name)}</td>
+                      <td style="border:1px solid #cbd5e1; padding:5px 8px; text-align:right; font-weight:900; color:${isAbnormal ? '#b91c1c' : '#0f172a'};">${escapeHtml(r.value || 'Pending')}</td>
+                      <td style="border:1px solid #cbd5e1; padding:5px 8px; color:#475569;">${escapeHtml(r.unit || '-')}</td>
+                      <td style="border:1px solid #cbd5e1; padding:5px 8px; color:#475569;">${escapeHtml(r.refRange || '-')}</td>
+                      <td style="border:1px solid #cbd5e1; padding:5px 8px; text-align:center; font-weight:800; color:${isAbnormal ? '#b91c1c' : '#047857'};">${escapeHtml(r.flag || 'Normal')}</td>
+                    </tr>
+                  `;
+                }).join('') : '<tr><td colspan="5" style="border:1px solid #cbd5e1; padding:6px 8px;">Results pending.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <div style="border:1.5px solid #1e1b4b; padding:18px; max-width:780px; margin:0 auto; font-family:Arial,Helvetica,sans-serif; font-size:12px; color:#111; background:#fff;">
+          <!-- Header -->
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom:2px solid #312e81; padding-bottom:10px; margin-bottom:10px;">
+            <div>
+              <div style="font-size:20px; font-weight:900; color:#1e1b4b;">${escapeHtml(s.clinicName || 'Shiv Clinic')} — ${isRadOnly ? 'RADIOLOGY & IMAGING' : 'DIAGNOSTIC LABORATORY'}</div>
+              <div style="font-size:11px; color:#444;">${escapeHtml(s.address || '')} &bull; Ph: ${escapeHtml(s.phone || '')}</div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:13px; font-weight:900; color:#312e81;">${isRadOnly ? 'RADIOLOGY REPORT' : 'PATHOLOGY / LAB REPORT'}</div>
+              <div style="font-size:11px;">Report No: <b>${escapeHtml(o.orderNo)}</b></div>
+              ${isOutside ? `<div style="font-size:10.5px; color:#92400e; font-weight:800;">External Lab: ${escapeHtml(o.outsideLabName || 'Outside Center')}</div>` : ''}
+            </div>
+          </div>
+
+          <!-- Patient Demographics Box -->
+          <table style="width:100%; border-collapse:collapse; margin-bottom:12px; font-size:11.5px; background:#f8fafc;">
+            <tr>
+              <td style="border:1px solid #cbd5e1; padding:6px 8px; width:52%;">
+                <div><b>Patient Name:</b> ${escapeHtml(o.patientName)} (${escapeHtml(o.mrn || '-')})</div>
+                <div><b>Age / Sex:</b> ${p ? `${p.age} Years / ${escapeHtml(p.gender)}` : '-'} &bull; <b>Mobile:</b> ${escapeHtml(p?.phone || '-')}</div>
+                <div><b>Referred By:</b> ${escapeHtml(o.doctorName || s.doctorName || '-')}</div>
+              </td>
+              <td style="border:1px solid #cbd5e1; padding:6px 8px; width:48%;">
+                <div><b>Collection Date:</b> ${escapeHtml(formatDateTime(o.createdAt))}</div>
+                <div><b>Reported Date:</b> ${escapeHtml(formatDateTime(o.reportedAt || o.createdAt))}</div>
+                <div><b>Report Status:</b> <b>${escapeHtml(o.status || 'Reported')}</b></div>
+              </td>
+            </tr>
+          </table>
+
+          <!-- Results -->
+          ${panelsHtml}
+
+          <!-- Signatory Footer -->
+          <div style="display:flex; justify-content:space-between; align-items:flex-end; border-top:1px solid #94a3b8; padding-top:16px; margin-top:20px; font-size:11px;">
+            <div>
+              <div style="color:#475569;">*** End of Report ***</div>
+              <div style="font-size:10px; color:#64748b;">Correlate clinically with patient symptoms &amp; physician advice.</div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-weight:800;">Authorized Signatory / Pathologist</div>
+              <div style="font-size:10px; color:#475569;">${escapeHtml(s.clinicName || 'Shiv Clinic')}</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function triggerClinicHtmlPrint(html, title = 'Clinic Report') {
+      const area = document.getElementById('opd-print-area');
+      if (area) area.innerHTML = html;
+      let fired = false;
+      const onBP = () => { fired = true; };
+      window.addEventListener('beforeprint', onBP);
+      const t0 = performance.now();
+      try { window.print(); } catch {}
+      const dt = performance.now() - t0;
+      window.removeEventListener('beforeprint', onBP);
+
+      if (!fired && dt <= 120) {
+        const docHtml = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${escapeHtml(title)}</title><style>@page{margin:8mm;}body{margin:0;padding:12px;background:#fff;font-family:Arial,sans-serif;}@media print{.no-print{display:none!important;}body{padding:0;}}</style></head><body><div class="no-print" style="max-width:820px;margin:0 auto 10px;text-align:right;"><button onclick="window.print()" style="padding:7px 14px;background:#4c1d95;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer;">Print Report</button></div>${html}<script>window.onload=function(){setTimeout(function(){try{window.focus();window.print();}catch(e){}},150);};<\/script></body></html>`;
+        try {
+          const blob = new Blob([docHtml], { type: 'text/html;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const w = window.open(url, '_blank');
+          if (!w) openUrlInNewTab(url);
+          setTimeout(() => { try { URL.revokeObjectURL(url); } catch {} }, 60000);
+        } catch {}
+      }
+    }
+
+    function printLabReport(orderId) {
+      const o = (state.labOrders || []).find((x) => x.id === orderId);
+      if (!o) return;
+      triggerClinicHtmlPrint(buildLabReportPrintHTML(o), `${o.orderNo}_${o.patientName}`);
+    }
+
+    function printLabRegisterSummary() {
+      const s = state.settings || {};
+      const q = labOrderSearch.trim().toLowerCase();
+      const orders = (state.labOrders || []).filter((o) => {
+        const isOut = o.source === 'Outside' || o.isOutside;
+        if (labSourceFilter === 'In-House' && isOut) return false;
+        if (labSourceFilter === 'Outside' && !isOut) return false;
+        return !q || `${o.orderNo} ${o.patientName} ${o.mrn} ${o.outsideLabName || ''} ${(o.items || []).map((i) => i.name).join(' ')}`.toLowerCase().includes(q);
+      });
+      const totalAmt = orders.reduce((sum, o) => sum + Number(o.netTotal || 0), 0);
+      const html = `
+        <div style="border:1.5px solid #1e1b4b; padding:16px; max-width:820px; margin:0 auto; font-family:Arial,Helvetica,sans-serif; font-size:11.5px; color:#111; background:#fff;">
+          <div style="display:flex; justify-content:space-between; border-bottom:2px solid #312e81; padding-bottom:8px; margin-bottom:10px;">
+            <div>
+              <div style="font-size:18px; font-weight:900; color:#1e1b4b;">${escapeHtml(s.clinicName || 'Shiv Clinic')} — Lab &amp; Radiology Register</div>
+              <div style="font-size:11px; color:#444;">Filter: ${escapeHtml(labSourceFilter)} &bull; Total Orders: ${orders.length}</div>
+            </div>
+            <div style="text-align:right; font-size:11px;">Printed: ${escapeHtml(formatDateTime(new Date().toISOString()))}</div>
+          </div>
+          <table style="width:100%; border-collapse:collapse; margin-bottom:10px;">
+            <thead><tr style="background:#f1f5f9;"><th style="border:1px solid #94a3b8; padding:5px;">Order No</th><th style="border:1px solid #94a3b8; padding:5px;">Date</th><th style="border:1px solid #94a3b8; padding:5px; text-align:left;">Patient</th><th style="border:1px solid #94a3b8; padding:5px; text-align:left;">Tests / Scans</th><th style="border:1px solid #94a3b8; padding:5px;">Status</th><th style="border:1px solid #94a3b8; padding:5px; text-align:right;">Amount</th></tr></thead>
+            <tbody>
+              ${orders.map((o) => `<tr><td style="border:1px solid #cbd5e1; padding:5px; font-weight:700;">${escapeHtml(o.orderNo)}</td><td style="border:1px solid #cbd5e1; padding:5px;">${escapeHtml(formatShortDate(o.createdAt))}</td><td style="border:1px solid #cbd5e1; padding:5px;">${escapeHtml(o.patientName)} (${escapeHtml(o.mrn || '-')})</td><td style="border:1px solid #cbd5e1; padding:5px;">${(o.items || []).map((i) => escapeHtml(i.name)).join(', ')}</td><td style="border:1px solid #cbd5e1; padding:5px;">${escapeHtml(o.status)}</td><td style="border:1px solid #cbd5e1; padding:5px; text-align:right;">${Number(o.netTotal || 0).toFixed(2)}</td></tr>`).join('')}
+            </tbody>
+          </table>
+          <div style="text-align:right; font-size:13px; font-weight:900;">Total Billed Amount: Rs. ${totalAmt.toFixed(2)}</div>
+        </div>
+      `;
+      triggerClinicHtmlPrint(html, 'ShivClinic_Lab_Register');
     }
 
     function renderNewLabOrderForm() {
@@ -2231,7 +3041,6 @@
             <button type="button" onclick="closeModal()">✕</button>
           </div>
 
-          <!-- Source Switcher & AI Scan Banner -->
           <div class="p-3.5 rounded-2xl bg-gradient-to-r ${isOutside ? 'from-amber-50 to-orange-50 border-amber-300' : 'from-indigo-50 to-purple-50 border-indigo-300'} border flex flex-wrap justify-between items-center gap-3">
             <div class="space-y-1">
               <div class="flex items-center gap-2">
@@ -2254,7 +3063,6 @@
             </label>
           </div>
 
-          <!-- Patient & Lab Header -->
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div>
               <label class="block font-bold mb-1">Select Patient *</label>
@@ -2283,7 +3091,6 @@
             </div>
           </div>
 
-          <!-- Test / Scan Blocks -->
           <div class="space-y-3">
             <div class="flex flex-wrap justify-between items-center gap-2">
               <span class="font-extrabold text-purple-950">Extracted / Entered Test Panels &amp; Scans (${outsideReportDraft.items.length})</span>
@@ -2682,7 +3489,6 @@ Expected tests on this order: ${expectedTests || 'Any'}
             </div>
           ` : ''}
 
-          <!-- Direct AI Report Upload for Existing Order -->
           <div class="p-3 rounded-2xl bg-gradient-to-r from-indigo-50 to-purple-50 border border-indigo-200 flex flex-wrap justify-between items-center gap-2.5">
             <div>
               <p class="font-extrabold text-indigo-950 flex items-center gap-1.5"><i class="ph-bold ph-sparkle text-indigo-600"></i> Upload &amp; Scan Report with Gemini AI</p>
@@ -2765,7 +3571,7 @@ Expected tests on this order: ${expectedTests || 'Any'}
       const isOutside = o.source === 'Outside' || o.isOutside;
       openModal(`
         <div class="space-y-4 text-xs">
-          <div class="flex justify-between items-center border-b border-purple-100 pb-2">
+          <div class="flex flex-wrap justify-between items-center gap-2 border-b border-purple-100 pb-2">
             <div>
               <h3 class="text-base font-extrabold text-purple-950">Diagnostic Report — ${escapeHtml(o.orderNo)}</h3>
               <p class="text-[11px] text-slate-600">
@@ -2773,7 +3579,10 @@ Expected tests on this order: ${expectedTests || 'Any'}
                 ${isOutside ? ` &bull; <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-950 font-extrabold">Outside Report: ${escapeHtml(o.outsideLabName || 'External Lab')}</span>` : ' &bull; <span class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-900 font-extrabold">In-House Lab</span>'}
               </p>
             </div>
-            <button type="button" onclick="closeModal()">✕</button>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="printLabReport('${escapeJsArg(o.id)}')" class="px-3.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold inline-flex items-center gap-1.5 shadow-sm"><i class="ph-bold ph-printer"></i> Print Report</button>
+              <button type="button" onclick="closeModal()" class="px-2.5 py-1.5 rounded-xl border border-purple-200 font-bold">✕</button>
+            </div>
           </div>
           ${renderBloodIxOrderInline(o)}
         </div>
@@ -3125,7 +3934,6 @@ Expected tests on this order: ${expectedTests || 'Any'}
         else modeTotals.Other += amt;
       };
 
-      // 1. OPD Billing
       (state.bills || []).forEach((b) => {
         if (!isIsoInFinanceRange(b.createdAt)) return;
         const amt = Number(b.total || 0);
@@ -3146,7 +3954,6 @@ Expected tests on this order: ${expectedTests || 'Any'}
         });
       });
 
-      // 2. Lab & Radiology Orders (split Pathology vs Radiology accurately)
       (state.labOrders || []).forEach((o) => {
         if (!isIsoInFinanceRange(o.createdAt)) return;
         const isOut = o.source === 'Outside' || o.isOutside;
@@ -3190,7 +3997,6 @@ Expected tests on this order: ${expectedTests || 'Any'}
             amount: net
           });
         } else {
-          // Mixed Lab + Radiology order: split proportionally by item rates
           const rawSum = items.reduce((s, i) => s + Number(i.rate || 0), 0);
           const ratio = rawSum > 0 ? net / rawSum : 1;
           let orderLab = 0;
@@ -3236,7 +4042,6 @@ Expected tests on this order: ${expectedTests || 'Any'}
         }
       });
 
-      // 3. Pharmacy Sales (GST Bills)
       (state.pharmacySales || []).forEach((s) => {
         if (!isIsoInFinanceRange(s.createdAt)) return;
         const amt = Number(s.netTotal ?? s.total ?? 0);
@@ -3259,7 +4064,6 @@ Expected tests on this order: ${expectedTests || 'Any'}
         });
       });
 
-      // 4. Pharmacy Purchases / Stock Outflow
       (state.pharmacyPurchases || []).forEach((p) => {
         if (!isIsoInFinanceRange(p.createdAt)) return;
         const cost = Number(p.totalCost || 0);
@@ -3284,7 +4088,6 @@ Expected tests on this order: ${expectedTests || 'Any'}
       const grossRevenue = opdTotal + labTotal + radioTotal + pharmacyTotal;
       const netSurplus = grossRevenue - pharmacyPurchaseTotal;
 
-      // Daily Summary Rollup
       const dailyMap = {};
       entries.forEach((e) => {
         const day = String(e.createdAt || '').slice(0, 10) || 'Unknown';
@@ -3351,6 +4154,7 @@ Expected tests on this order: ${expectedTests || 'Any'}
             </div>
 
             <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="printFinancialReport()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold inline-flex items-center gap-1.5 shadow-sm"><i class="ph-bold ph-printer"></i> Print Report</button>
               <button type="button" onclick="exportFinancialCsv()" class="px-3.5 py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-950 font-extrabold inline-flex items-center gap-1.5"><i class="ph-bold ph-file-csv"></i> Export CSV</button>
               <button type="button" onclick="downloadFinancialPdf()" class="px-4 py-2 rounded-xl purple-gradient-btn font-extrabold inline-flex items-center gap-1.5 shadow-sm"><i class="ph-bold ph-file-pdf"></i> Financial Report PDF</button>
             </div>
@@ -3516,6 +4320,43 @@ Expected tests on this order: ${expectedTests || 'Any'}
       `;
     }
 
+    function printFinancialReport() {
+      const fin = getConsolidatedFinancialData();
+      const s = state.settings || {};
+      const rangeLabel = (financeFromDate || financeToDate) ? `${financeFromDate || 'Start'} to ${financeToDate || 'Today'}` : 'All Time';
+      const html = `
+        <div style="border:1.5px solid #2e1065; padding:16px; max-width:820px; margin:0 auto; font-family:Arial,Helvetica,sans-serif; font-size:11.5px; color:#111; background:#fff;">
+          <div style="display:flex; justify-content:space-between; border-bottom:2px solid #4c1d95; padding-bottom:8px; margin-bottom:10px;">
+            <div>
+              <div style="font-size:19px; font-weight:900; color:#3b0764;">${escapeHtml(s.clinicName || 'Shiv Clinic')} — Financial Summary Report</div>
+              <div style="font-size:11px; color:#444;">Period: <b>${escapeHtml(rangeLabel)}</b></div>
+            </div>
+            <div style="text-align:right; font-size:11px;">Printed: ${escapeHtml(formatDateTime(new Date().toISOString()))}</div>
+          </div>
+          <table style="width:100%; border-collapse:collapse; margin-bottom:12px;">
+            <thead><tr style="background:#ede9fe;"><th style="border:1px solid #94a3b8; padding:6px; text-align:left;">Department / Category</th><th style="border:1px solid #94a3b8; padding:6px; text-align:right;">Amount (Rs.)</th></tr></thead>
+            <tbody>
+              <tr><td style="border:1px solid #cbd5e1; padding:6px;">OPD Consultation &amp; Procedures Revenue</td><td style="border:1px solid #cbd5e1; padding:6px; text-align:right; font-weight:700;">${fin.opdTotal.toFixed(2)}</td></tr>
+              <tr><td style="border:1px solid #cbd5e1; padding:6px;">Pathology Laboratory Revenue</td><td style="border:1px solid #cbd5e1; padding:6px; text-align:right; font-weight:700;">${fin.labTotal.toFixed(2)}</td></tr>
+              <tr><td style="border:1px solid #cbd5e1; padding:6px;">Radiology &amp; Imaging Revenue</td><td style="border:1px solid #cbd5e1; padding:6px; text-align:right; font-weight:700;">${fin.radioTotal.toFixed(2)}</td></tr>
+              <tr><td style="border:1px solid #cbd5e1; padding:6px;">Pharmacy Sales Revenue (incl. GST)</td><td style="border:1px solid #cbd5e1; padding:6px; text-align:right; font-weight:700;">${fin.pharmacyTotal.toFixed(2)}</td></tr>
+              <tr style="background:#f8fafc; font-weight:900;"><td style="border:1px solid #94a3b8; padding:6px;">GROSS COMBINED REVENUE</td><td style="border:1px solid #94a3b8; padding:6px; text-align:right;">${fin.grossRevenue.toFixed(2)}</td></tr>
+              <tr><td style="border:1px solid #cbd5e1; padding:6px;">Less: Pharmacy Wholesaler Purchases</td><td style="border:1px solid #cbd5e1; padding:6px; text-align:right;">- ${fin.pharmacyPurchaseTotal.toFixed(2)}</td></tr>
+              <tr style="background:#ecfdf5; font-weight:900; font-size:13px;"><td style="border:1px solid #94a3b8; padding:6px;">NET CASH SURPLUS</td><td style="border:1px solid #94a3b8; padding:6px; text-align:right;">Rs. ${fin.netSurplus.toFixed(2)}</td></tr>
+            </tbody>
+          </table>
+          <h4 style="margin:8px 0 4px;">Recent Ledger Transactions (${Math.min(50, fin.entries.length)} of ${fin.entries.length})</h4>
+          <table style="width:100%; border-collapse:collapse; font-size:10.5px;">
+            <thead><tr style="background:#f1f5f9;"><th style="border:1px solid #cbd5e1; padding:4px;">Date</th><th style="border:1px solid #cbd5e1; padding:4px;">Ref No</th><th style="border:1px solid #cbd5e1; padding:4px;">Dept</th><th style="border:1px solid #cbd5e1; padding:4px; text-align:left;">Party</th><th style="border:1px solid #cbd5e1; padding:4px;">Mode</th><th style="border:1px solid #cbd5e1; padding:4px; text-align:right;">Amount</th></tr></thead>
+            <tbody>
+              ${fin.entries.slice(0, 50).map((e) => `<tr><td style="border:1px solid #cbd5e1; padding:4px;">${escapeHtml(formatShortDate(e.createdAt))}</td><td style="border:1px solid #cbd5e1; padding:4px;">${escapeHtml(e.refNo)}</td><td style="border:1px solid #cbd5e1; padding:4px;">${escapeHtml(e.dept)}</td><td style="border:1px solid #cbd5e1; padding:4px;">${escapeHtml(e.partyName)}</td><td style="border:1px solid #cbd5e1; padding:4px;">${escapeHtml(e.paymentMode)}</td><td style="border:1px solid #cbd5e1; padding:4px; text-align:right;">${e.type === 'Expense' ? '-' : ''}${e.amount.toFixed(2)}</td></tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+      triggerClinicHtmlPrint(html, 'ShivClinic_Financial_Report');
+    }
+
     function exportFinancialCsv() {
       const fin = getConsolidatedFinancialData();
       const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
@@ -3570,7 +4411,7 @@ Expected tests on this order: ${expectedTests || 'Any'}
     }
 
     // -------------------------------------------------------------------------
-    // 13. USER MANAGEMENT & SETTINGS
+    // 13. USER MANAGEMENT & REPORTS / SETTINGS
     // -------------------------------------------------------------------------
     function renderUsers() {
       const users = state.staffAccounts || [];
@@ -3679,18 +4520,31 @@ Expected tests on this order: ${expectedTests || 'Any'}
               <div><label class="block font-bold mb-1">Medical Reg No</label><input id="set-reg" value="${escapeHtml(s.regNo || '')}" class="w-full px-3 py-2 rounded-xl border border-purple-200" /></div>
               <div><label class="block font-bold mb-1">Default OPD Fee (₹)</label><input id="set-fee" type="number" value="${s.consultFee ?? 300}" class="w-full px-3 py-2 rounded-xl border border-purple-200" /></div>
               <div><label class="block font-bold mb-1">Phone</label><input id="set-phone" value="${escapeHtml(s.phone || '')}" class="w-full px-3 py-2 rounded-xl border border-purple-200" /></div>
+              <div><label class="block font-bold mb-1 text-emerald-900">Clinic WhatsApp Number (with 91)</label><input id="set-wa" value="${escapeHtml(s.whatsappNumber || '919825012345')}" placeholder="919825012345" class="w-full px-3 py-2 rounded-xl border border-emerald-300 bg-emerald-50/30 font-bold" /></div>
+              <div><label class="block font-bold mb-1">OPD Hours</label><input id="set-hours" value="${escapeHtml(s.opdHours || '09:30 AM - 08:30 PM')}" class="w-full px-3 py-2 rounded-xl border border-purple-200" /></div>
               <div class="sm:col-span-2"><label class="block font-bold mb-1">Clinic Address</label><input id="set-addr" value="${escapeHtml(s.address || '')}" class="w-full px-3 py-2 rounded-xl border border-purple-200" /></div>
               <div class="sm:col-span-2"><label class="block font-bold mb-1">Gemini AI Key (Optional Override for Outside Report Scanner)</label><input id="set-gem" value="${escapeHtml(s.geminiApiKey || '')}" placeholder="AIza..." class="w-full px-3 py-2 rounded-xl border border-purple-200 font-mono" /></div>
             </div>
             <button type="submit" class="w-full py-2.5 rounded-xl purple-gradient-btn font-extrabold">Save Clinic Settings</button>
           </form>
 
-          <div class="soft-card p-5 rounded-2xl space-y-3 h-fit">
-            <h3 class="text-sm font-extrabold text-purple-950">Clinic Backup &amp; Cloud Sync</h3>
-            <p class="text-slate-600">All clinic activity logs automatically sync to the <b>Super Admin Master Portal</b>.</p>
-            <div class="flex flex-wrap gap-2">
-              <button type="button" onclick="openSupabaseModal()" class="px-4 py-2 rounded-xl bg-purple-100 text-purple-950 font-bold">Configure Supabase &amp; Links</button>
-              <button type="button" onclick="triggerDownload(JSON.stringify(state, null, 2), 'ShivClinic_Backup.json')" class="px-4 py-2 rounded-xl purple-gradient-btn font-bold">Export Clinic JSON</button>
+          <div class="space-y-4">
+            <div class="soft-card p-5 rounded-2xl space-y-3">
+              <h3 class="text-sm font-extrabold text-purple-950 flex items-center gap-1.5"><i class="ph-bold ph-printer text-purple-700"></i> Direct Print Reports</h3>
+              <p class="text-slate-600">Print formatted clinic summaries, financial statements, and diagnostic registers directly from your browser.</p>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="printFinancialReport()" class="px-4 py-2 rounded-xl purple-gradient-btn font-extrabold inline-flex items-center gap-1.5"><i class="ph-bold ph-printer"></i> Print Financial Report</button>
+                <button type="button" onclick="printLabRegisterSummary()" class="px-4 py-2 rounded-xl bg-sky-700 hover:bg-sky-800 text-white font-extrabold inline-flex items-center gap-1.5"><i class="ph-bold ph-printer"></i> Print Lab &amp; Radio Register</button>
+              </div>
+            </div>
+
+            <div class="soft-card p-5 rounded-2xl space-y-3">
+              <h3 class="text-sm font-extrabold text-purple-950">Clinic Backup &amp; Cloud Sync</h3>
+              <p class="text-slate-600">All clinic activity logs automatically sync to the <b>Super Admin Master Portal</b>.</p>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="openSupabaseModal()" class="px-4 py-2 rounded-xl bg-purple-100 text-purple-950 font-bold">Configure Supabase &amp; Links</button>
+                <button type="button" onclick="triggerDownload(JSON.stringify(state, null, 2), 'ShivClinic_Backup.json')" class="px-4 py-2 rounded-xl bg-slate-900 text-white font-bold">Export Clinic JSON</button>
+              </div>
             </div>
           </div>
         </div>
@@ -3706,6 +4560,8 @@ Expected tests on this order: ${expectedTests || 'Any'}
         regNo: document.getElementById('set-reg').value.trim(),
         consultFee: Number(document.getElementById('set-fee').value || 300),
         phone: document.getElementById('set-phone').value.trim(),
+        whatsappNumber: document.getElementById('set-wa')?.value.trim() || '919825012345',
+        opdHours: document.getElementById('set-hours')?.value.trim() || '09:30 AM - 08:30 PM',
         address: document.getElementById('set-addr').value.trim(),
         geminiApiKey: document.getElementById('set-gem').value.trim()
       };
@@ -3760,6 +4616,11 @@ Expected tests on this order: ${expectedTests || 'Any'}
           if (match) completeLogin(match, true);
         }
 
+        const params = new URLSearchParams(window.location.search || '');
+        if (params.get('book') === '1') {
+          openPublicBookingModal();
+        }
+
         await refreshClinicSoftware(false);
         if (sbPollTimer) clearInterval(sbPollTimer);
         sbPollTimer = setInterval(() => {
@@ -3772,18 +4633,20 @@ Expected tests on this order: ${expectedTests || 'Any'}
     }
 
     Object.assign(window, {
-      onAuthClinicChange, handleEmailSignIn, openGmailSignInModal, verifyGmailAccount, quickDemoLogin, handleLogout,
+      onAuthClinicChange, handleEmailSignIn, openGmailSignInModal, verifyGmailAccount, handleLogout,
       togglePassField, toggleMobileSidebar, toggleFullScreenSidebar, switchActiveRole,
       openPharmacySoftware, openSuperAdminPortal, refreshClinicSoftware, openSupabaseModal, saveSupabaseConfig,
-      setActivePage, setPatientSearch, openPatientModal, savePatient, openPatientHistoryModal, downloadPatientHistoryPdf,
+      setActivePage, setPatientSearch, openPatientModal, savePatient, openPatientHistoryModal, downloadPatientHistoryPdf, printPatientWholeHistory,
+      setAppointmentSearch, openAppointmentModal, openPublicBookingModal, prefillApptFromPatient, saveAppointmentBooking, checkInAppointmentToQueue, cancelAppointment,
+      openWhatsAppChat, copyOnlineBookingLink, shareBookingLinkViaWhatsApp, sendWhatsAppAppointmentConfirm, sendWhatsAppQueueAlert, sendWhatsAppFollowUp, sendWhatsAppPrescription, sendWhatsAppLabReport,
       openAddQueueModal, addPatientToQueue, startConsultationFromQueue, completeQueueItem,
       openEmrForPatient, editEmrVisit, appendQuickChip, saveEmrVisit, printPrescriptionVisit, openPrintablePrescriptionTab,
       openLabOrderForPatient, startLabOrderFromVisit, setLabOrderSearch, toggleLabDraftTest, createLabOrder,
       openScanReportModal, openOutsideReportModal, renderOutsideReportModal, addOutsideReportBlock, handleAiOutsideReportUpload, saveOutsideLabReport, evaluateParamFlag,
       handleAiExistingOrderUpload, viewUploadedReportFile,
-      openLabResultEntryModal, saveLabResults, openLabReportModal, openLabTestModal, saveLabTest,
+      openLabResultEntryModal, saveLabResults, openLabReportModal, printLabReport, printLabRegisterSummary, openLabTestModal, saveLabTest,
       setBillSearch, openOpdBillModal, addOpdBillItemRow, saveOpdBill, deleteOpdBill, printOpdReceipt, downloadOpdBillPdf,
-      setFinanceSearch, applyFinancePeriod, exportFinancialCsv, downloadFinancialPdf,
+      setFinanceSearch, applyFinancePeriod, printFinancialReport, exportFinancialCsv, downloadFinancialPdf,
       openUserModal, saveUserAccount, toggleUserStatus, saveClinicSettings, triggerDownload, closeModal, runPendingConfirm
     });
 

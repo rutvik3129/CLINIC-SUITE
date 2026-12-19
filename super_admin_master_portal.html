@@ -87,21 +87,17 @@
       <form onsubmit="event.preventDefault(); handleSuperAdminLogin();" class="space-y-3 text-xs">
         <div>
           <label class="block font-bold text-slate-800 mb-1">Super Admin Email</label>
-          <input id="sa-login-email" type="email" required value="superadmin@shivclinic.in" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-400" />
+          <input id="sa-login-email" type="email" required autocomplete="off" placeholder="Enter Super Admin email" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-400" />
         </div>
         <div>
           <label class="block font-bold text-slate-800 mb-1">Password</label>
           <div class="relative">
-            <input id="sa-login-password" type="password" required value="superadmin123" class="w-full pl-3.5 pr-16 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-400" />
+            <input id="sa-login-password" type="password" required autocomplete="new-password" placeholder="Enter Super Admin password" class="w-full pl-3.5 pr-16 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-400" />
             <button type="button" onclick="toggleInputPassword('sa-login-password', this)" class="absolute right-2.5 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg bg-slate-100 text-slate-800 font-bold text-[11px]">Show</button>
           </div>
         </div>
         <button type="submit" class="w-full py-3 rounded-xl sa-gold-btn text-sm font-extrabold shadow-md">Sign In to Master Portal</button>
       </form>
-
-      <button type="button" onclick="quickSuperAdminDemo()" class="w-full py-2.5 px-4 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-xs font-extrabold text-amber-950 flex items-center justify-center gap-2 transition">
-        <i class="ph-bold ph-lightning text-amber-700"></i> Quick Super Admin Access
-      </button>
 
       <div class="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px]">
         <button type="button" onclick="launchClinicSoftware()" class="font-extrabold text-purple-800 hover:underline flex items-center gap-1"><i class="ph-bold ph-stethoscope"></i> Clinic Software ↗</button>
@@ -201,8 +197,8 @@
     const SB_CONFIG_KEY = 'shiv_clinic_supabase_cfg_v1';
     const LEGACY_SB_CONFIG_KEY = 'shiv_clinic_supabase_config_v1';
     const CLOUD_ROW_ID = 'shiv_clinic_main';
-    const CLINIC_APP_FILE = 'shiv_clinic_management_software.html';
-    const PHARMACY_APP_FILE = 'shiv_clinic_pharmacy_software.html';
+    const CLINIC_APP_FILE = 'clinic_management_software.html';
+    const PHARMACY_APP_FILE = 'pharmacy_software.html';
 
     const DEFAULT_SUPABASE_URL = 'https://xgdsacextfztftxvdjsu.supabase.co';
     const DEFAULT_SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhnZHNhY2V4dGZ6dGZ0eHZkanN1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUwNjg4MzUsImV4cCI6MjExMDY0NDgzNX0.H7ZPlLzhYNCtFOCmJoBuwjlUXYw4_3_5AYodFHpEymw';
@@ -214,12 +210,17 @@
     };
 
     const MODULE_LOCK_DEFS = [
-      { key: 'patients', label: 'Patients & MRN' },
-      { key: 'queue',    label: 'Live OPD Queue' },
-      { key: 'emr',      label: 'EMR & E-Rx' },
-      { key: 'pharmacy', label: 'Pharmacy Suite' },
-      { key: 'lab',      label: 'Lab & Radiology' },
-      { key: 'billing',  label: 'OPD Billing' }
+      { key: 'appointments', label: 'Appointments & WhatsApp' },
+      { key: 'patients',     label: 'Patients & MRN' },
+      { key: 'queue',        label: 'Live OPD Queue' },
+      { key: 'emr',          label: 'EMR & E-Rx' },
+      { key: 'pharmacy',     label: 'Pharmacy Software' },
+      { key: 'lab',          label: 'Lab & Radiology' },
+      { key: 'billing',      label: 'OPD Billing' },
+      { key: 'finance',      label: 'Financial Management' },
+      { key: 'users',        label: 'User Management' },
+      { key: 'settings',     label: 'Reports & Settings' },
+      { key: 'audit',        label: 'Audit & Activity Logs' }
     ];
 
     const SA_NAV_ITEMS = [
@@ -368,7 +369,19 @@
     // 3. NETWORK DB, SANITIZATION & PORTAL LAUNCHERS
     // -----------------------------------------------------------------------
     function defaultLocks() {
-      return { patients: true, queue: true, emr: true, pharmacy: true, lab: true, billing: true, audit: true };
+      return {
+        appointments: true,
+        patients: true,
+        queue: true,
+        emr: true,
+        pharmacy: true,
+        lab: true,
+        billing: true,
+        finance: true,
+        users: true,
+        settings: true,
+        audit: true
+      };
     }
 
     function createDefaultClinicData(name = 'Shiv Clinic', code = 'SHIV-MAIN', headDoctor = 'Dr. Rutvik Patel') {
@@ -577,7 +590,10 @@
           cache: 'no-store',
           headers: { apikey: key, Authorization: `Bearer ${key}`, Accept: 'application/json' }
         });
-        if (!res.ok) return { data: null, error: `HTTP ${res.status}` };
+        if (!res.ok) {
+          const errBody = await res.json().catch(() => ({}));
+          return { data: null, error: errBody?.message || `HTTP ${res.status}` };
+        }
         const rows = await res.json();
         return { data: Array.isArray(rows) && rows.length ? rows[0] : null, error: '' };
       } catch (e) {
@@ -600,7 +616,10 @@
           },
           body: JSON.stringify([{ id: CLOUD_ROW_ID, payload, updated_at: updatedAt }])
         });
-        if (!res.ok) return { error: `HTTP ${res.status}` };
+        if (!res.ok) {
+          const errBody = await res.json().catch(() => ({}));
+          return { error: errBody?.message || `HTTP ${res.status}` };
+        }
         return { error: '' };
       } catch (e) {
         return { error: e?.name === 'AbortError' ? 'Cloud sync timed out' : (e?.message || 'Network error') };
@@ -679,8 +698,15 @@
           }
           loadNetworkDb();
           if (currentSA) renderAll();
-          if (notify) showToast(error ? `Using local data (${error}).` : 'Refreshed local network data.', 'info');
+          if (notify) showToast(error ? `Refreshed local cache (${error}).` : 'Refreshed local network data.', 'info');
         }
+      } catch (err) {
+        sbConnected = false;
+        lastSupabaseError = err?.message || 'Refresh fallback';
+        updateSyncBadges(false, 'Local Sync');
+        loadNetworkDb();
+        if (currentSA) renderAll();
+        if (notify) showToast('Refreshed local network data.', 'info');
       } finally {
         if (icon) icon.classList.remove('animate-spin');
       }
@@ -715,12 +741,6 @@
       const pass = String(document.getElementById('sa-login-password')?.value || '');
       const admin = (clinicDirectory.superAdmins || []).find((u) => String(u.email || '').toLowerCase() === email && String(u.password || '') === pass);
       if (!admin) { showToast('Invalid Super Admin credentials.', 'error'); return; }
-      completeSuperAdminLogin(admin);
-    }
-
-    function quickSuperAdminDemo() {
-      if (!clinicDirectory) loadNetworkDb();
-      const admin = (clinicDirectory.superAdmins || [])[0] || { id: 'SA-1000', email: 'superadmin@shivclinic.in', name: 'Master Super Admin', role: 'Super Admin' };
       completeSuperAdminLogin(admin);
     }
 
@@ -969,6 +989,7 @@
                       <button type="button" onclick="openSuiteEditorForClinic('${escapeJsArg(c.id)}', 'pharmacy')" class="px-2.5 py-1 rounded-lg bg-indigo-950 text-amber-300 font-bold">Suites</button>
                       <button type="button" onclick="openClinicModal('${escapeJsArg(c.id)}')" class="px-2.5 py-1 rounded-lg border border-slate-200 font-bold">Edit</button>
                       <button type="button" onclick="toggleClinicStatus('${escapeJsArg(c.id)}')" class="px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 font-bold">${c.status === 'Suspended' ? 'Activate' : 'Suspend'}</button>
+                      <button type="button" onclick="deleteClinicBranch('${escapeJsArg(c.id)}')" class="px-2.5 py-1 rounded-lg bg-red-50 border border-red-200 text-red-700 font-bold">Delete</button>
                     </td>
                   </tr>
                 `).join('')}
@@ -980,27 +1001,83 @@
     }
     function setClinicSearch(v) { clinicSearch = v; }
 
+    function toggleAllClinicModalModules(checked) {
+      document.querySelectorAll('.cl-mod-cb').forEach((cb) => {
+        cb.checked = Boolean(checked);
+      });
+    }
+
+    const CLINIC_SELL_PRESETS = {
+      full:     { label: 'Full Suite (All 11 Modules)', keys: ['appointments','patients','queue','emr','pharmacy','lab','billing','finance','users','settings','audit'] },
+      opd_only: { label: 'OPD & Billing Only',          keys: ['appointments','patients','queue','billing','finance','users','settings'] },
+      opd_emr:  { label: 'OPD + EMR & E-Rx',            keys: ['appointments','patients','queue','emr','billing','finance','users','settings'] },
+      opd_lab:  { label: 'OPD + EMR + Lab & Radio',     keys: ['appointments','patients','queue','emr','lab','billing','finance','users','settings'] },
+      ph_only:  { label: 'Pharmacy Software Only',      keys: ['pharmacy','patients','finance','users','settings'] }
+    };
+
+    function applyClinicSellPreset(presetKey) {
+      const preset = CLINIC_SELL_PRESETS[presetKey];
+      if (!preset) return;
+      document.querySelectorAll('.cl-mod-cb').forEach((cb) => {
+        cb.checked = preset.keys.includes(cb.value);
+      });
+    }
+
     function openClinicModal(id = '') {
       const c = (clinicDirectory.clinics || []).find((x) => x.id === id);
+      const locks = { ...defaultLocks(), ...(c?.moduleLocks || {}) };
+      const canDelete = Boolean(c) && (clinicDirectory.clinics || []).length > 1;
       openModal(`
-        <form onsubmit="event.preventDefault(); saveClinicBranch('${escapeJsArg(id)}');" class="space-y-3 text-xs">
+        <form onsubmit="event.preventDefault(); saveClinicBranch('${escapeJsArg(id)}');" class="space-y-3.5 text-xs">
           <div class="flex justify-between items-center border-b border-slate-200 pb-2">
-            <h3 class="text-base font-extrabold text-slate-900">${c ? 'Edit Clinic Branch' : 'Register New Clinic Branch'}</h3>
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">${c ? 'Edit Client Branch & Sold Modules' : 'Register New Client Branch & Sold Modules'}</h3>
+              <p class="text-[11px] text-slate-500">Create a separate branch for a client and choose exactly which modules they purchased.</p>
+            </div>
             <button type="button" onclick="closeModal()">✕</button>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div><label class="block font-bold mb-1">Clinic Name *</label><input id="cl-name" required value="${escapeHtml(c?.name || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
-            <div><label class="block font-bold mb-1">Branch Code *</label><input id="cl-code" required value="${escapeHtml(c?.code || '')}" placeholder="SHIV-BR2" class="w-full px-3 py-2 rounded-xl border border-slate-300 uppercase" /></div>
-            <div><label class="block font-bold mb-1">Head Doctor *</label><input id="cl-doc" required value="${escapeHtml(c?.headDoctor || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+            <div><label class="block font-bold mb-1">Client / Clinic Branch Name *</label><input id="cl-name" required value="${escapeHtml(c?.name || '')}" placeholder="e.g., Om Care Clinic - Surat" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold" /></div>
+            <div><label class="block font-bold mb-1">Branch Code *</label><input id="cl-code" required value="${escapeHtml(c?.code || '')}" placeholder="OMCARE-SRT" class="w-full px-3 py-2 rounded-xl border border-slate-300 uppercase font-bold" /></div>
+            <div><label class="block font-bold mb-1">Head Doctor / Owner Name *</label><input id="cl-doc" required value="${escapeHtml(c?.headDoctor || '')}" placeholder="Dr. Amit Patel" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
             <div><label class="block font-bold mb-1">Phone</label><input id="cl-phone" value="${escapeHtml(c?.data?.settings?.phone || '+91 98250 12345')}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
-            <div class="sm:col-span-2"><label class="block font-bold mb-1">Address</label><input id="cl-addr" value="${escapeHtml(c?.data?.settings?.address || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+            ${!c ? `
+              <div><label class="block font-bold mb-1 text-indigo-950">Branch Admin Login Email *</label><input id="cl-admin-email" type="email" required placeholder="admin@clientclinic.in" class="w-full px-3 py-2 rounded-xl border border-indigo-300 bg-indigo-50/40 font-bold" /></div>
+              <div><label class="block font-bold mb-1 text-indigo-950">Branch Admin Password *</label><input id="cl-admin-pass" required value="password123" class="w-full px-3 py-2 rounded-xl border border-indigo-300 bg-indigo-50/40 font-mono font-bold" /></div>
+            ` : ''}
+            <div class="sm:col-span-2"><label class="block font-bold mb-1">Address / City</label><input id="cl-addr" value="${escapeHtml(c?.data?.settings?.address || '')}" placeholder="Clinic street, area, city..." class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
           </div>
-          <div class="flex justify-end gap-2 pt-2">
-            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 font-bold">Cancel</button>
-            <button type="submit" class="px-5 py-2 rounded-xl sa-gold-btn font-extrabold">Save Clinic</button>
+
+          <div class="space-y-2 pt-1">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label class="font-extrabold text-slate-900">Sold Modules for This Branch (Select Allowed Modules)</label>
+              <div class="flex flex-wrap gap-1 text-[10px]">
+                ${Object.entries(CLINIC_SELL_PRESETS).map(([k, p]) => `
+                  <button type="button" onclick="applyClinicSellPreset('${k}')" class="px-2 py-0.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-950 font-extrabold">${escapeHtml(p.label)}</button>
+                `).join('')}
+                <button type="button" onclick="toggleAllClinicModalModules(true)" class="px-2 py-0.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold">All</button>
+                <button type="button" onclick="toggleAllClinicModalModules(false)" class="px-2 py-0.5 rounded-lg bg-slate-100 border border-slate-200 text-slate-700 font-bold">None</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 p-3 rounded-2xl bg-slate-50 border border-slate-200">
+              ${MODULE_LOCK_DEFS.map((m) => `
+                <label class="flex items-center gap-2 p-2 rounded-xl bg-white border border-slate-200 hover:border-amber-400 cursor-pointer font-bold text-slate-800">
+                  <input type="checkbox" class="cl-mod-cb" value="${escapeHtml(m.key)}" ${locks[m.key] !== false ? 'checked' : ''} />
+                  <span>${escapeHtml(m.label)}</span>
+                </label>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="flex flex-wrap justify-between items-center gap-2 pt-2 border-t border-slate-200">
+            ${canDelete ? `<button type="button" onclick="closeModal(); deleteClinicBranch('${escapeJsArg(c.id)}');" class="px-4 py-2 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 font-extrabold">Delete Clinic</button>` : '<span></span>'}
+            <div class="flex gap-2">
+              <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 font-bold">Cancel</button>
+              <button type="submit" class="px-5 py-2 rounded-xl sa-gold-btn font-extrabold">${c ? 'Update Branch & Modules' : 'Create Branch & Assign Modules'}</button>
+            </div>
           </div>
         </form>
-      `, 'max-w-lg');
+      `, 'max-w-2xl');
     }
 
     function saveClinicBranch(id) {
@@ -1010,35 +1087,87 @@
       const phone = document.getElementById('cl-phone').value.trim();
       const address = document.getElementById('cl-addr').value.trim();
 
+      const updatedLocks = defaultLocks();
+      document.querySelectorAll('.cl-mod-cb').forEach((cb) => {
+        updatedLocks[cb.value] = Boolean(cb.checked);
+      });
+      const enabledKeys = Object.entries(updatedLocks).filter(([, v]) => v).map(([k]) => k);
+      const clinicPerms = enabledKeys.filter((k) => k !== 'pharmacy' && k !== 'audit');
+
       if (id) {
         const c = clinicDirectory.clinics.find((x) => x.id === id);
         if (c) {
           c.name = name;
           c.code = code;
           c.headDoctor = headDoctor;
+          c.moduleLocks = updatedLocks;
           c.data.settings = { ...c.data.settings, clinicName: name, doctorName: headDoctor, phone, address, pharmacyName: `${name} Pharmacy` };
-          recordSuperAdminLog('Clinic Updated', `${name} (${code})`, name);
+          recordSuperAdminLog('Clinic Updated', `${name} (${code}) • ${enabledKeys.length}/${MODULE_LOCK_DEFS.length} modules enabled`, name);
         }
       } else {
+        const adminEmail = String(document.getElementById('cl-admin-email')?.value || '').trim().toLowerCase();
+        const adminPass = String(document.getElementById('cl-admin-pass')?.value || 'password123');
         const newClinic = sanitizeClinicBranch({
           id: `CLN-${Date.now()}`,
           code,
           name,
           headDoctor,
           status: 'Active',
-          moduleLocks: defaultLocks(),
+          moduleLocks: updatedLocks,
           data: createDefaultClinicData(name, code, headDoctor)
         });
         newClinic.data.settings.phone = phone;
         newClinic.data.settings.address = address;
+        if (adminEmail) {
+          newClinic.data.staffAccounts = [
+            {
+              id: `USR-${Date.now()}`,
+              email: adminEmail,
+              password: adminPass,
+              name: headDoctor,
+              role: 'Doctor',
+              status: 'Active',
+              permissions: clinicPerms.length ? clinicPerms : ['dashboard'],
+              createdAt: new Date().toISOString()
+            }
+          ];
+        }
         clinicDirectory.clinics.push(newClinic);
         detailClinicId = newClinic.id;
-        recordSuperAdminLog('Clinic Registered', `${name} (${code}) — ${headDoctor}`, name);
+        recordSuperAdminLog('Client Branch Registered', `${name} (${code}) — ${adminEmail || headDoctor} • ${enabledKeys.length}/${MODULE_LOCK_DEFS.length} modules sold`, name);
       }
       persistNetworkDb();
       closeModal();
-      showToast('Clinic branch saved & synced!', 'success');
+      showToast('Client branch & sold modules saved!', 'success');
       renderAll();
+    }
+
+    function deleteClinicBranch(id) {
+      const clinics = clinicDirectory.clinics || [];
+      if (clinics.length <= 1) {
+        showToast('At least one primary clinic branch must remain active in the network.', 'error');
+        return;
+      }
+      const c = clinics.find((x) => x.id === id);
+      if (!c) return;
+      openConfirmModal(
+        'Delete Clinic Branch',
+        `Permanently delete "${c.name}" (${c.code}) and all its local branch records? This cannot be undone.`,
+        () => {
+          clinicDirectory.clinics = clinicDirectory.clinics.filter((x) => x.id !== id);
+          if (clinicDirectory.activeClinicId === id) {
+            clinicDirectory.activeClinicId = clinicDirectory.clinics[0].id;
+          }
+          if (detailClinicId === id) {
+            detailClinicId = clinicDirectory.clinics[0].id;
+          }
+          recordSuperAdminLog('Clinic Deleted', `Deleted branch ${c.name} (${c.code})`, c.name);
+          persistNetworkDb();
+          showToast(`Deleted clinic branch "${c.name}".`, 'info');
+          renderAll();
+        },
+        'Delete Clinic'
+      );
     }
 
     function toggleClinicStatus(id) {
@@ -2048,8 +2177,8 @@
             <h3 class="text-sm font-extrabold text-slate-900">Hosted Portal URLs &amp; Supabase Config</h3>
             <div><label class="block font-bold mb-1">Supabase URL</label><input id="bk-sb-url" value="${escapeHtml(cfg.url)}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
             <div><label class="block font-bold mb-1">Supabase Anon Key</label><input id="bk-sb-key" value="${escapeHtml(cfg.key)}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
-            <div><label class="block font-bold mb-1">Clinic Software URL</label><input id="bk-cl-url" value="${escapeHtml(links.clinicUrl || '')}" placeholder="https://.../shiv_clinic_management_software.html" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
-            <div><label class="block font-bold mb-1">Pharmacy Software URL</label><input id="bk-ph-url" value="${escapeHtml(links.pharmacyUrl || '')}" placeholder="https://.../shiv_clinic_pharmacy_software.html" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+            <div><label class="block font-bold mb-1">Clinic Software URL</label><input id="bk-cl-url" value="${escapeHtml(links.clinicUrl || '')}" placeholder="https://.../clinic_management_software.html" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+            <div><label class="block font-bold mb-1">Pharmacy Software URL</label><input id="bk-ph-url" value="${escapeHtml(links.pharmacyUrl || '')}" placeholder="https://.../pharmacy_software.html" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
             <button type="submit" class="px-5 py-2 rounded-xl sa-gold-btn font-extrabold">Save Configuration</button>
           </form>
         </div>
@@ -2079,7 +2208,7 @@
     // 10. BOOTSTRAP & GLOBAL BINDINGS
     // -----------------------------------------------------------------------
     Object.assign(window, {
-      handleSuperAdminLogin, quickSuperAdminDemo, handleSuperAdminLogout,
+      handleSuperAdminLogin, handleSuperAdminLogout,
       toggleInputPassword, toggleMobileSidebar, toggleFullScreenSidebar,
       setActivePage, updateSearchAndFocus, closeModal, runPendingConfirm,
       setClinicSearch, setStaffSearch, setAuditSearch,
@@ -2089,7 +2218,7 @@
       openSuitePharmacyBillModal, addSuiteBillRow, saveSuitePharmacyBill, deleteSuitePharmacyBill,
       openSuiteEmrModal, saveSuiteEmr, deleteSuiteEmr,
       openSuiteLabOrderModal, createSuiteLabOrder, openSuiteLabEditModal, saveSuiteLabEdit, deleteSuiteLabOrder,
-      openClinicModal, saveClinicBranch, toggleClinicStatus,
+      openClinicModal, saveClinicBranch, deleteClinicBranch, toggleAllClinicModalModules, applyClinicSellPreset, toggleClinicStatus,
       updateClinicPlan, renewClinicSubscription,
       openNetworkStaffModal, saveNetworkStaff, onStaffRoleSelectChange, toggleNetworkStaffStatus, deleteNetworkStaff,
       toggleGlobalMaintenance, toggleGlobalModuleLock,
