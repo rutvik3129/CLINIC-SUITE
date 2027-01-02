@@ -68,15 +68,15 @@
     <!-- Welcome Hero -->
     <section class="text-center max-w-3xl mx-auto space-y-2">
       <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-900 text-[11px] font-extrabold uppercase tracking-wider">
-        <i class="ph-bold ph-folders"></i> Single-Folder 3-Portal Healthcare Suite
+        <i class="ph-bold ph-folders"></i> Single-Folder 4-Portal Healthcare Suite
       </div>
       <h2 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">Launch Any Shiv Clinic Portal</h2>
       <p class="text-xs sm:text-sm text-slate-600">
-        All three web applications share the same Supabase cloud database, branch selector, and live cross-tab sync when placed inside one folder or GitHub repository.
+        All four web applications share the same Supabase cloud database, branch selector, and live cross-tab sync when placed inside one folder or GitHub repository.
       </p>
     </section>
 
-    <!-- Quick Top Navigation Bar Linking All 3 Portals -->
+    <!-- Quick Top Navigation Bar Linking All 4 Portals -->
     <section class="hub-card rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2">
       <div class="flex flex-wrap items-center gap-2">
         <button type="button" onclick="launchPortal('appointment_portal.html')" class="px-3.5 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-950 text-xs font-extrabold flex items-center gap-1.5 transition">
@@ -111,7 +111,7 @@
           </div>
           <div>
             <h3 class="text-sm font-black text-slate-900">Launch on GitHub Repository &amp; GitHub Pages</h3>
-            <p class="text-[11px] text-slate-500">Host all 4 HTML files on GitHub Pages with 1-click URL linking &amp; Git commands</p>
+            <p class="text-[11px] text-slate-500">Host all 5 HTML files on GitHub Pages with 1-click URL linking &amp; Git commands</p>
           </div>
         </div>
         <button type="button" onclick="toggleGithubPanel()" class="text-xs font-bold text-slate-500 hover:text-slate-900">✕ Hide</button>
@@ -151,12 +151,12 @@
       <!-- Step 2: Ready-to-Run Git Push Commands -->
       <div class="space-y-2 text-xs">
         <div class="flex items-center justify-between">
-          <span class="font-extrabold text-slate-800">Terminal Commands to Push All 4 Files to GitHub:</span>
+          <span class="font-extrabold text-slate-800">Terminal Commands to Push All 5 Files to GitHub:</span>
           <button type="button" onclick="copyGitCommands()" class="px-3 py-1 rounded-lg bg-slate-900 text-white font-bold text-[11px]">Copy Git Commands</button>
         </div>
         <pre id="gh-git-commands" class="p-3.5 rounded-2xl bg-slate-950 text-emerald-300 font-mono text-[11px] overflow-x-auto leading-relaxed">git init
-git add index.html clinic_management_software.html pharmacy_software.html super_admin_portal.html .nojekyll
-git commit -m "Deploy Shiv Clinic 3-Portal Healthcare Suite"
+git add index.html appointment_portal.html clinic_management_software.html pharmacy_software.html super_admin_portal.html .nojekyll
+git commit -m "Deploy Shiv Clinic 4-Portal Healthcare Suite"
 git branch -M main
 git remote add origin https://github.com/&lt;username&gt;/shiv-clinic-suite.git
 git push -u origin main</pre>
@@ -172,8 +172,12 @@ git push -u origin main</pre>
         <h3 class="text-sm font-black text-slate-900">Configure Hosted Portal URLs (Optional)</h3>
         <button type="button" onclick="toggleUrlSettings()" class="text-xs font-bold text-slate-500 hover:text-slate-900">✕ Close</button>
       </div>
-      <p class="text-xs text-slate-500">Leave blank to open local files in the same folder (<code class="font-mono">clinic_management_software.html</code>, <code class="font-mono">pharmacy_software.html</code>, <code class="font-mono">super_admin_portal.html</code>).</p>
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+      <p class="text-xs text-slate-500">Leave blank to open local files in the same folder (<code class="font-mono">appointment_portal.html</code>, <code class="font-mono">clinic_management_software.html</code>, <code class="font-mono">pharmacy_software.html</code>, <code class="font-mono">super_admin_portal.html</code>).</p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+        <div>
+          <label class="block font-bold text-teal-950 mb-1">Online Appointments URL</label>
+          <input id="url-appointment" placeholder="appointment_portal.html" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+        </div>
         <div>
           <label class="block font-bold text-purple-950 mb-1">Clinic Management URL</label>
           <input id="url-clinic" placeholder="clinic_management_software.html" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
@@ -192,10 +196,50 @@ git push -u origin main</pre>
       </div>
     </section>
 
-    <!-- 3 Portal Launcher Cards -->
-    <section class="grid grid-cols-1 md:grid-cols-3 gap-5">
+    <!-- 4 Portal Launcher Cards -->
+    <section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
 
-      <!-- 1. Clinic Management Software -->
+      <!-- 1. Online Appointment Portal -->
+      <div class="hub-card rounded-3xl p-5 flex flex-col justify-between space-y-5 border-t-4 border-t-teal-600">
+        <div class="space-y-4">
+          <div class="flex items-start justify-between gap-2">
+            <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-teal-700 to-emerald-600 text-white flex items-center justify-center shadow-md shrink-0">
+              <i class="ph-bold ph-calendar-check text-2xl"></i>
+            </div>
+            <span class="px-2 py-1 rounded-full text-[9px] font-extrabold bg-teal-50 text-teal-800 border border-teal-200 truncate max-w-[155px]">
+              appointment_portal.html
+            </span>
+          </div>
+          <div>
+            <h3 class="text-base font-black text-teal-950">Online Appointments</h3>
+            <p class="text-xs text-slate-600 mt-1">Patient self-booking linked with WhatsApp, Facebook, Google &amp; Direct Call.</p>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 text-center text-xs">
+            <div class="p-2 rounded-xl bg-teal-50/70 border border-teal-100">
+              <p class="text-[9px] font-bold text-teal-700 uppercase">Bookings</p>
+              <p id="kpi-appts" class="text-sm font-black text-teal-950">0</p>
+            </div>
+            <div class="p-2 rounded-xl bg-teal-50/70 border border-teal-100">
+              <p class="text-[9px] font-bold text-teal-700 uppercase">Today</p>
+              <p id="kpi-appts-today" class="text-sm font-black text-teal-950">0</p>
+            </div>
+            <div class="p-2 rounded-xl bg-teal-50/70 border border-teal-100">
+              <p class="text-[9px] font-bold text-teal-700 uppercase">Doctors</p>
+              <p id="kpi-doctors" class="text-sm font-black text-teal-950">1</p>
+            </div>
+          </div>
+        </div>
+        <div class="space-y-2">
+          <button type="button" onclick="launchPortal('appointment_portal.html')" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-teal-700 to-emerald-600 hover:brightness-110 text-white text-xs font-extrabold shadow-md flex items-center justify-center gap-1.5 transition">
+            <i class="ph-bold ph-arrow-square-out text-sm"></i> Open Online Portal
+          </button>
+          <button type="button" onclick="openEmbeddedPortal('appointment_portal.html', 'Online Appointment Portal')" class="w-full py-2 px-3 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-950 text-[11px] font-bold flex items-center justify-center gap-1.5 transition">
+            <i class="ph-bold ph-browsers"></i> Open Inside Launcher
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. Clinic Management Software -->
       <div class="hub-card rounded-3xl p-5 flex flex-col justify-between space-y-5 border-t-4 border-t-purple-600">
         <div class="space-y-4">
           <div class="flex items-start justify-between gap-2">
@@ -325,6 +369,7 @@ git push -u origin main</pre>
           <span id="embedded-title" class="font-extrabold">Portal</span>
         </div>
         <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" onclick="openEmbeddedPortal('appointment_portal.html', 'Online Appointment Portal')" class="px-2.5 py-1 rounded-lg bg-teal-700 hover:bg-teal-600 font-bold">Appointments</button>
           <button type="button" onclick="openEmbeddedPortal('clinic_management_software.html', 'Clinic Management Software')" class="px-2.5 py-1 rounded-lg bg-purple-700 hover:bg-purple-600 font-bold">Clinic</button>
           <button type="button" onclick="openEmbeddedPortal('pharmacy_software.html', 'Pharmacy Software')" class="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-600 font-bold">Pharmacy</button>
           <button type="button" onclick="openEmbeddedPortal('super_admin_portal.html', 'Super Admin Master Portal')" class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 font-bold">Super Admin</button>
@@ -340,10 +385,10 @@ git push -u origin main</pre>
         <div>
           <h3 class="text-sm font-black text-slate-900 flex items-center gap-2">
             <i class="ph-bold ph-folder-open text-indigo-700 text-lg"></i>
-            Single-Folder Local Server Helper (All 4 Files)
+            Single-Folder Local Server Helper (All 5 Files)
           </h3>
           <p class="text-xs text-slate-600 mt-0.5">
-            Place <code class="font-mono font-bold text-slate-800">index.html</code>, <code class="font-mono font-bold text-purple-800">clinic_management_software.html</code>, <code class="font-mono font-bold text-emerald-800">pharmacy_software.html</code>, and <code class="font-mono font-bold text-amber-800">super_admin_portal.html</code> in one folder.
+            Place <code class="font-mono font-bold text-slate-800">index.html</code>, <code class="font-mono font-bold text-teal-800">appointment_portal.html</code>, <code class="font-mono font-bold text-purple-800">clinic_management_software.html</code>, <code class="font-mono font-bold text-emerald-800">pharmacy_software.html</code>, and <code class="font-mono font-bold text-amber-800">super_admin_portal.html</code> in one folder.
           </p>
         </div>
         <div class="flex flex-wrap gap-2">
@@ -482,6 +527,14 @@ git push -u origin main</pre>
       setTxt('kpi-clinics', clinics.length);
       setTxt('kpi-staff', totalStaff);
       setTxt('kpi-logs', totalLogs);
+
+      const appts = Array.isArray(d.appointments) ? d.appointments : [];
+      const todayIso = new Date().toISOString().slice(0, 10);
+      const todayAppts = appts.filter((a) => a.date === todayIso && a.status !== 'Cancelled').length;
+      const docsCount = Array.isArray(d.doctors) && d.doctors.length ? d.doctors.length : 1;
+      setTxt('kpi-appts', appts.length);
+      setTxt('kpi-appts-today', todayAppts);
+      setTxt('kpi-doctors', docsCount);
     }
 
     function onClinicSwitch(clinicId) {
@@ -565,8 +618,8 @@ git push -u origin main</pre>
       if (cmd) {
         cmd.textContent = [
           'git init',
-          'git add index.html clinic_management_software.html pharmacy_software.html super_admin_portal.html .nojekyll',
-          'git commit -m "Deploy Shiv Clinic 3-Portal Healthcare Suite"',
+          'git add index.html appointment_portal.html clinic_management_software.html pharmacy_software.html super_admin_portal.html .nojekyll',
+          'git commit -m "Deploy Shiv Clinic 4-Portal Healthcare Suite"',
           'git branch -M main',
           `git remote add origin https://github.com/${user}/${repo}.git`,
           'git push -u origin main'
@@ -586,13 +639,14 @@ git push -u origin main</pre>
       networkDb.githubConfig = { username: user, repo };
       networkDb.portalLinks = {
         ...(networkDb.portalLinks || {}),
+        appointmentUrl: `${base}/appointment_portal.html`,
         clinicUrl: `${base}/clinic_management_software.html`,
         pharmacyUrl: `${base}/pharmacy_software.html`,
         superAdminUrl: `${base}/super_admin_portal.html`
       };
       safeSet(NETWORK_DB_KEY, JSON.stringify(networkDb));
       updateGithubPreview();
-      showToast(`Linked all 3 portals to ${base}/ !`, 'success');
+      showToast(`Linked all 4 portals to ${base}/ !`, 'success');
     }
 
     function copyTextFallback(text) {
@@ -626,6 +680,7 @@ git push -u origin main</pre>
     function resolvePortalTarget(filename) {
       const links = networkDb?.portalLinks || {};
       const map = {
+        'appointment_portal.html': links.appointmentUrl,
         'clinic_management_software.html': links.clinicUrl,
         'pharmacy_software.html': links.pharmacyUrl,
         'super_admin_portal.html': links.superAdminUrl
@@ -681,6 +736,7 @@ git push -u origin main</pre>
       if (hidden) {
         const links = networkDb?.portalLinks || {};
         const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
+        setVal('url-appointment', links.appointmentUrl);
         setVal('url-clinic', links.clinicUrl);
         setVal('url-pharmacy', links.pharmacyUrl);
         setVal('url-superadmin', links.superAdminUrl);
@@ -694,6 +750,7 @@ git push -u origin main</pre>
       if (!networkDb) loadLocalDb();
       networkDb.portalLinks = {
         ...(networkDb.portalLinks || {}),
+        appointmentUrl: document.getElementById('url-appointment')?.value.trim() || '',
         clinicUrl: document.getElementById('url-clinic')?.value.trim() || '',
         pharmacyUrl: document.getElementById('url-pharmacy')?.value.trim() || '',
         superAdminUrl: document.getElementById('url-superadmin')?.value.trim() || ''
